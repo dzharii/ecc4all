@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Feature: Terminal-safe interactive ECC startup; delegates platform-specific
+# terminal selection to ecc-launch.ps1 while preserving the caller's directory.
+set -e
+export ECC_INVOCATION_DIRECTORY="$PWD"
+launcher=$(readlink -f -- "${BASH_SOURCE[0]}")
+root=${launcher%/*}
+if ! requirements_output=$("$root/check-software-requirements" 2>&1); then
+    printf '%s\n' "$requirements_output" >&2
+    exit 1
+fi
+exec pwsh -NoLogo -File "$root/eccbin/ecc-launch.ps1" "$@"

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+missing=0
+for command in pwsh git; do
+    if command -v "$command" >/dev/null 2>&1 && "$command" --version; then
+        continue
+    fi
+    printf 'ecc requires %s. See README.md for setup.\n' "$command" >&2
+    missing=1
+done
+exit "$missing"

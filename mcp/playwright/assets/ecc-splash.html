@@ -1,0 +1,234 @@
+<!doctype html>
+<!--
+  ECC Browser Splash Template (mcp/playwright/assets/ecc-splash.html)
+
+  Purpose:
+    Offline, theme-adaptive landing page for ECC-managed Playwright MCP browser
+    instances. Replaces a bare about:blank tab with a drafting-sketch ECC badge
+    and live instance metadata so parallel agent browsers are easy to identify.
+
+  Theme behavior:
+    Automatically follows the browser/OS color scheme via prefers-color-scheme
+    (warm blueprint paper in light mode, dark drafting grid in dark mode).
+    Both the inline SVG mark and the data-URI tab favicon adapt automatically.
+
+  How to pass instance metadata (choose either method):
+    1. URL query parameters (when opening as a file:// URL):
+       ecc-splash.html?slot=slot-001&provider=codex&engine=msedge%20(isolated)&pid=48210&status=ready
+
+    2. Pre-populated global object (when injecting into about:blank via init script):
+       window.__ECC_SPLASH__ = {
+         slot: 'slot-001',
+         provider: 'codex',
+         engine: 'msedge (isolated)',
+         pid: '48210',
+         status: 'ready'
+       };
+
+  Supported fields (all optional; URL query params override window.__ECC_SPLASH__):
+    - slot     : ECC pool slot ID (default: 'slot-001')
+    - provider : Agent provider name, e.g. 'codex' or 'copilot' (default: 'agent')
+    - engine   : Browser engine and profile mode, e.g. 'chromium (isolated)'
+    - pid      : Supervisor or browser process ID (default: '--')
+    - status   : Short state label, e.g. 'ready' or 'idle' (default: 'ready')
+
+  Security note:
+    All dynamic fields are rendered strictly via textContent; never switch to
+    innerHTML for untrusted query parameters or environment values.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ECC Browser</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cstyle%3Erect,path%7Bstroke:%231a1a18%7D@media(prefers-color-scheme:dark)%7Brect,path%7Bstroke:%23e6e6e2%7D%7D%3C/style%3E%3Crect x='3' y='5' width='26' height='22' rx='4' fill='none' stroke-width='2'/%3E%3Cpath d='M9 13l4 4-4 4m6 0h7' fill='none' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f5f3ec;
+      --ink: #2a2925;
+      --muted: #66635b;
+      --grid: rgba(42, 41, 37, 0.08);
+      --frame-bg: rgba(255, 255, 255, 0.35);
+      --tick: rgba(42, 41, 37, 0.38);
+      --accent: #3d3b35;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121316;
+        --ink: #e4e4e0;
+        --muted: #8b8f96;
+        --grid: rgba(228, 228, 224, 0.06);
+        --frame-bg: rgba(255, 255, 255, 0.02);
+        --tick: rgba(228, 228, 224, 0.32);
+        --accent: #c9ccd1;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      width: 100%;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 36px 24px;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 48px 48px;
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .splash {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 640px;
+      width: 100%;
+    }
+
+    .mark {
+      width: min(360px, 82vw);
+      height: auto;
+      display: block;
+      color: var(--ink);
+    }
+
+    .meta {
+      margin-top: 10px;
+      font-size: 12px;
+      line-height: 1.6;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      text-transform: uppercase;
+      word-break: break-word;
+    }
+
+    .meta + .meta {
+      margin-top: 2px;
+    }
+
+    .meta strong {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .sep {
+      margin: 0 8px;
+      opacity: 0.45;
+    }
+
+    .corner {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      border-color: var(--tick);
+      border-style: solid;
+      pointer-events: none;
+    }
+
+    .tl { top: 18px; left: 18px; border-width: 1px 0 0 1px; }
+    .tr { top: 18px; right: 18px; border-width: 1px 1px 0 0; }
+    .bl { bottom: 18px; left: 18px; border-width: 0 0 1px 1px; }
+    .br { bottom: 18px; right: 18px; border-width: 0 1px 1px 0; }
+  </style>
+</head>
+<body>
+  <div class="corner tl" aria-hidden="true"></div>
+  <div class="corner tr" aria-hidden="true"></div>
+  <div class="corner bl" aria-hidden="true"></div>
+  <div class="corner br" aria-hidden="true"></div>
+
+  <main class="splash" aria-label="ECC browser instance">
+    <svg class="mark" viewBox="0 0 360 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ECC">
+      <g stroke="var(--tick, rgba(128,128,128,0.4))" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="20" y1="42" x2="48" y2="42" />
+        <line x1="20" y1="184" x2="48" y2="184" />
+        <line x1="310" y1="42" x2="332" y2="42" />
+        <line x1="310" y1="184" x2="332" y2="184" />
+        <line x1="60" y1="14" x2="60" y2="30" />
+        <line x1="300" y1="14" x2="300" y2="30" />
+        <line x1="60" y1="196" x2="60" y2="210" />
+        <line x1="300" y1="196" x2="300" y2="210" />
+        <line x1="62" y1="22" x2="298" y2="22" />
+        <path d="M68 18l-6 4 6 4" />
+        <path d="M292 18l6 4-6 4" />
+        <line x1="322" y1="44" x2="322" y2="182" />
+        <path d="M318 50l4-6 4 6" />
+        <path d="M318 176l4 6 4-6" />
+        <circle cx="34" cy="113" r="6" />
+        <line x1="34" y1="101" x2="34" y2="125" />
+        <line x1="22" y1="113" x2="46" y2="113" />
+      </g>
+
+      <rect x="60" y="42" width="240" height="142" rx="10" fill="var(--frame-bg, transparent)" stroke="currentColor" stroke-width="2.2" />
+      <rect x="62" y="44" width="236" height="138" rx="9" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3" />
+      <line x1="60" y1="70" x2="300" y2="70" stroke="currentColor" stroke-width="1.4" stroke-opacity="0.6" />
+      <circle cx="80" cy="56" r="4" stroke="currentColor" stroke-width="1.5" />
+      <circle cx="96" cy="56" r="4" stroke="currentColor" stroke-width="1.5" />
+      <circle cx="112" cy="56" r="4" stroke="currentColor" stroke-width="1.5" />
+
+      <path d="M80 86l13 9-13 9m20 0h15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+
+      <g stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <path d="M104 122h40v10h-30v9h24v10h-24v9h30v10h-40z" />
+        <path d="M200 132h-30v28h30v10h-30a10 10 0 0 1-10-10v-28a10 10 0 0 1 10-10h30z" />
+        <path d="M256 132h-30v28h30v10h-30a10 10 0 0 1-10-10v-28a10 10 0 0 1 10-10h30z" />
+      </g>
+    </svg>
+
+    <div class="meta" id="line-1">
+      <strong>ECC BROWSER</strong><span class="sep">|</span><span id="slot">slot-001</span><span class="sep">|</span><span id="provider">agent</span><span class="sep">|</span><span id="engine">chromium (isolated)</span>
+    </div>
+    <div class="meta" id="line-2">
+      <span id="pid">pid --</span><span class="sep">|</span><span id="status">status: ready</span>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var injected = (window.__ECC_SPLASH__ && typeof window.__ECC_SPLASH__ === 'object')
+        ? window.__ECC_SPLASH__
+        : {};
+
+      function readField(key, fallback) {
+        var fromUrl = params.get(key);
+        if (fromUrl !== null && fromUrl.trim() !== '') return fromUrl.trim();
+        var fromGlobal = injected[key];
+        if (fromGlobal !== undefined && fromGlobal !== null && String(fromGlobal).trim() !== '') {
+          return String(fromGlobal).trim();
+        }
+        return fallback;
+      }
+
+      var slot = readField('slot', 'slot-001');
+      var provider = readField('provider', 'agent');
+      var engine = readField('engine', 'chromium (isolated)');
+      var pid = readField('pid', '--');
+      var status = readField('status', 'ready');
+
+      document.getElementById('slot').textContent = slot;
+      document.getElementById('provider').textContent = provider;
+      document.getElementById('engine').textContent = engine;
+      document.getElementById('pid').textContent = 'pid ' + pid;
+      document.getElementById('status').textContent = 'status: ' + status;
+      document.title = 'ECC - ' + slot + ' (' + provider + ')';
+    })();
+  </script>
+</body>
+</html>

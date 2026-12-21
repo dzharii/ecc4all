@@ -1,0 +1,22 @@
+* text=auto
+*.ps1 text eol=lf
+*.psm1 text eol=lf
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+
+
+/ecc text eol=lf
+/add-ecc-to-user-path text eol=lf
+/check-software-requirements text eol=lf
+/eccbin/ecc-* text eol=lf
+/eccbin/ecc-*.cmd text eol=crlf
+/user/template-user-home/vibe text eol=lf
+/mcp/playwright/install text eol=lf
+/mcp/playwright/test text eol=lf
+/mcp/playwright/ecc-playwright-mcp-run text eol=lf
