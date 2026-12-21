@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+
+jobs:
+  powershell:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pester
+        shell: pwsh
+        run: Install-Module Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Force -SkipPublisherCheck
+      - name: Run regression tests
+        shell: pwsh
+        run: ./eccbin/ecc-sys-run-regression-tests.ps1

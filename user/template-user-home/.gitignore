@@ -1,0 +1,7 @@
+# Local workspace runtime and secret files
+vibe.log
+.env
+*.secrets.*
+.agents/skills.json
+.agents/skills.json.ecc-managed.json
+.agents/plugins/ecc-playwright/

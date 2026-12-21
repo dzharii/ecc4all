@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -e
+launcher=$(readlink -f -- "${BASH_SOURCE[0]}")
+exec pwsh -NoLogo -NoProfile -File "${launcher%/*}/Test-PlaywrightMcp.ps1" "$@"

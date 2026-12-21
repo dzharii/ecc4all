@@ -1,0 +1,16 @@
+# Transient Playwright MCP output (snapshots/screenshots written next to the cwd)
+.playwright-mcp/
+
+# Dedicated temp/output folder the MCP writes screenshots, traces and saved sessions into
+# (passed to the server as --output-dir by Get-PlaywrightMcpArg). Never commit browser artifacts.
+tmp/
+
+# Local run/log scratch
+.run/
+
+# Dedicated Playwright Edge profile, if ever created inside the project
+*-profile/
+
+# Pre-installed pinned @playwright/mcp package generated on demand by the explicit setup flow.
+.mcp/
+
