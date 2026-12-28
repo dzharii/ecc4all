@@ -13,7 +13,7 @@ command.
 
 An optional name filter accepts PowerShell wildcard syntax. Without wildcard
 characters, words are matched fuzzily against command-name segments, so
-`tenant check` matches `ecc-util-tenant-check`.
+`status check` matches `ecc-util-status-check`.
 
 The report uses PowerShell foreground colors through Write-Host. It does not
 emit ANSI escape sequences.
@@ -26,10 +26,10 @@ joined into one fuzzy search.
 ecc-bin-ls
 
 .EXAMPLE
-ecc-bin-ls '*tenant*'
+ecc-bin-ls '*status*'
 
 .EXAMPLE
-ecc-bin-ls tenant check
+ecc-bin-ls status check
 #>
 
 [CmdletBinding()]

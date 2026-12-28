@@ -7,17 +7,19 @@ Apache-2.0 licensed. Playwright is not an ECC core dependency.
 
 ## Installation
 
-Install PowerShell 7 and Node.js 18 or later with npm and npx. On Linux, run:
+Install PowerShell 7 and either Node.js 20 or later (with npm) or Bun 1.4.0 or later.
+On Linux, run:
 
 ```bash
 ./mcp/playwright/install -Browser chromium -Headless
 ```
 
 The exact package version remains pinned at `0.0.78`; installation checks
-npm metadata and installed package identity metadata for the official Microsoft
-package. Runtime startup resolves no package from the network. Set
-`ECC_MCP_PLAYWRIGHT_NPM_REGISTRY` before setup when a trusted package mirror is
-required.
+package metadata and installed package identity metadata for the official
+Microsoft package. Runtime startup resolves no package from the network. To use
+an organizational package proxy, configure `ecc.javascript.npm.registry` in
+`ecc.user.settings.ps1` or set the standard `npm_config_registry` environment
+variable (consumed natively by both `npm` and `bun`).
 
 On Windows the browser default is `msedge`, with optional winget installation.
 On Linux the default is `chromium`. `-Browser firefox` prepares Playwright's
@@ -51,6 +53,8 @@ run `Get-EccSettingCatalog` after importing `eccbin/lib-ecc-settings.psm1`.
 | `ecc.mcp.playwright.pool.idle-timeout-seconds` | `3600` | Reclaims an allocation after one hour without a completed browser call, but never while an operation is in flight. |
 | `ecc.mcp.playwright.pool.acquire-timeout-seconds` | `60` | Maximum wait for the short pool-state lock; exhausted capacity returns a retryable busy result immediately after reconciliation. |
 | `ecc.mcp.playwright.runtime.root` | `auto` | Shared per-user local state root, resolved from OS-local application state; profile `auto` derives from it. |
+| `ecc.javascript.runtime` | `auto` | Preferred JavaScript runtime (`auto`, `node`, `bun`). `auto` uses Node.js 20+ when runnable and falls back to Bun 1.4+ (for example when Node.js is disabled on a managed Windows workstation). Exported to ECC sessions and coding agents as `ECC_JAVASCRIPT_RUNTIME`. |
+| `ecc.javascript.npm.registry` | `''` | Optional default npm registry URL (for example a corporate proxy). When set and `npm_config_registry` is unset, ECC exports `npm_config_registry` at startup for both `npm` and `bun`. |
 
 All 17 keys are validated by type, allowed values where applicable, minimum
 numeric value, and the heartbeat/suspect/abandonment ordering. The dotted prefix
@@ -147,6 +151,11 @@ MCP configuration:
 
 - Copilot receives a session-scoped `--additional-mcp-config`.
 - Codex receives launch-time `-c mcp_servers.ecc_playwright...` overrides.
+  Codex filters the environment of stdio servers. ECC uses `env_vars` to pass
+  managed launch settings, browser storage paths and Linux display variables.
+  The private server sets its own session ID, route, profile mode, empty profile
+  directory and headed mode through `env`. It excludes those keys from
+  `env_vars`. Relaunch Codex through ECC to pick up launcher changes.
 - Antigravity (`agy`) receives a workspace-scoped, gitignored plugin generated on
   launch under `user/<user>/.agents/plugins/ecc-playwright/` (`plugin.json` and
   `mcp_config.json`).

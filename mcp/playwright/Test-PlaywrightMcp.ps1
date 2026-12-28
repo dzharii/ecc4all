@@ -31,7 +31,7 @@ if ($DisconnectWithoutClose -and -not $RunBrowser) {
 Import-Module (Join-Path $PSScriptRoot 'PlaywrightMcpLauncher.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot '../../eccbin/lib-ecc-std.psm1') -Force
 
-$node = Test-PlaywrightMcpNode
+$jsRuntime = Resolve-PlaywrightMcpJsRuntime
 $installed = Test-PlaywrightMcpInstalled
 if (-not $installed.Installed) { throw 'Run Install-PlaywrightMcp.ps1 first.' }
 [void](Assert-PlaywrightMcpInstalledIsMicrosoft)
@@ -45,7 +45,7 @@ $settings = Read-EccJsonFile $settingsPath
 if ($settings.PackageVersion -ne $installed.Version) {
     throw 'Launcher configuration and installed package versions differ. Run Install-PlaywrightMcp.ps1 again.'
 }
-Write-Host "Playwright MCP $($installed.Version) uses Node $($node.NodeVersion) and launcher $wrapper"
+Write-Host "Playwright MCP $($installed.Version) uses $($jsRuntime.Runtime) $($jsRuntime.Version) and launcher $wrapper"
 if (-not $HealthOnly -and -not $RunBrowser) { return }
 
 $client = Join-EccPath $PSScriptRoot 'tools' 'mcp-smoke-client.js'
@@ -94,7 +94,7 @@ try {
         if ($DisconnectWithoutClose) { $clientArgs += '--skip-browser-close' }
         foreach ($address in $Url) { $clientArgs += @('--url', $address) }
     }
-    & $node.NodePath @clientArgs
+    & $jsRuntime.ExecutablePath @clientArgs
     Assert-EccExitCode -ExitCode $LASTEXITCODE -Message 'Playwright MCP smoke test failed.'
 
     Import-Module (Join-Path $PSScriptRoot 'PlaywrightMcpPool.psm1') -Force -WarningAction SilentlyContinue

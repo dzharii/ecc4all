@@ -134,6 +134,126 @@ function Initialize-EccJournalRoot {
     }
 }
 
+# Exports ECC_JAVASCRIPT_RUNTIME for the ECC shell and any coding agents or scripts launched
+# from it (Copilot, Codex, Antigravity, Playwright MCP). Keeping this preference in one shared
+# environment variable allows users to switch to Bun when Node.js is unavailable or blocked by
+# workstation security policy without passing runtime flags to every script.
+function Initialize-EccJavaScriptRuntime {
+    param(
+        [Parameter(Mandatory)]
+        [string] $UserProfilePath
+    )
+
+    $allowedRuntimes = @('auto', 'node', 'bun')
+    if (-not (Test-EccStringBlank $env:ECC_JAVASCRIPT_RUNTIME)) {
+        $normalized = $env:ECC_JAVASCRIPT_RUNTIME.Trim().ToLowerInvariant()
+        if ($allowedRuntimes -contains $normalized) {
+            $env:ECC_JAVASCRIPT_RUNTIME = $normalized
+            return @{
+                Runtime = $normalized
+                Source = 'environment'
+            }
+        }
+
+        Write-EccLine -Kind Warning -Message ("Invalid ECC_JAVASCRIPT_RUNTIME '{0}'. Allowed values: {1}." -f $env:ECC_JAVASCRIPT_RUNTIME, ($allowedRuntimes -join ', '))
+    }
+
+    try {
+        $configuredRuntime = [string] (Get-EccSettingValue -Key 'ecc.javascript.runtime' -UserProfilePath $UserProfilePath)
+        $normalized = if (Test-EccStringBlank $configuredRuntime) { 'auto' } else { $configuredRuntime.Trim().ToLowerInvariant() }
+        $env:ECC_JAVASCRIPT_RUNTIME = $normalized
+        return @{
+            Runtime = $normalized
+            Source = 'settings'
+        }
+    }
+    catch {
+        Write-EccLine -Kind Warning -Message ("Invalid ecc.javascript.runtime setting: {0}" -f $_.Exception.Message)
+        $env:ECC_JAVASCRIPT_RUNTIME = 'auto'
+        return @{
+            Runtime = 'auto'
+            Source = 'default'
+        }
+    }
+}
+
+# Delegates npm/Bun package registry selection to the standard npm_config_registry
+# environment variable once at ECC startup so organizational proxies apply consistently
+# across all JavaScript tooling without custom per-tool registry plumbing.
+#   - If ecc.javascript.npm.registry is configured in ecc.user.settings.ps1, it takes
+#     priority and sets npm_config_registry (reporting if it replaced an existing value).
+#   - Otherwise, if npm_config_registry is already set externally, preserve it as-is and
+#     report its value (without blocking startup if misconfigured).
+#   - Otherwise, leave npm_config_registry unset so npm and Bun use their own defaults.
+function Initialize-EccNpmRegistry {
+    param(
+        [Parameter(Mandatory)]
+        [string] $UserProfilePath
+    )
+
+    $existingRegistry = $env:npm_config_registry
+    if (Test-EccStringBlank $existingRegistry) {
+        $existingRegistry = $env:NPM_CONFIG_REGISTRY
+    }
+
+    try {
+        $configuredRegistry = [string] (Get-EccSettingValue -Key 'ecc.javascript.npm.registry' -UserProfilePath $UserProfilePath)
+        if (-not (Test-EccStringBlank $configuredRegistry)) {
+            $trimmed = $configuredRegistry.Trim()
+            $env:npm_config_registry = $trimmed
+            if (-not $IsWindows -and -not (Test-EccStringBlank $env:NPM_CONFIG_REGISTRY)) {
+                $env:NPM_CONFIG_REGISTRY = $trimmed
+            }
+            return @{
+                Registry = $trimmed
+                PreviousRegistry = if (Test-EccStringBlank $existingRegistry) { '' } else { $existingRegistry.Trim() }
+                Source = 'settings'
+            }
+        }
+    }
+    catch {
+        Write-EccLine -Kind Warning -Message ("Invalid ecc.javascript.npm.registry setting: {0}" -f $_.Exception.Message)
+    }
+
+    if (-not (Test-EccStringBlank $existingRegistry)) {
+        return @{
+            Registry = $existingRegistry.Trim()
+            PreviousRegistry = ''
+            Source = 'environment'
+        }
+    }
+
+    return @{
+        Registry = ''
+        PreviousRegistry = ''
+        Source = 'default'
+    }
+}
+
+function Write-EccNpmRegistryHint {
+    param(
+        [Parameter(Mandatory)]
+        [hashtable] $RegistryInfo
+    )
+
+    if ($RegistryInfo.Source -eq 'environment') {
+        $message = 'npm_config_registry: {0} (already set in environment; preserved).' -f $RegistryInfo.Registry
+        Write-EccLine -Kind Info -Message $message
+        return
+    }
+
+    if ($RegistryInfo.Source -eq 'settings') {
+        if (-not (Test-EccStringBlank $RegistryInfo.PreviousRegistry) -and
+            $RegistryInfo.PreviousRegistry -ne $RegistryInfo.Registry) {
+            $message = 'npm_config_registry: {0} (from ecc.user.settings.ps1; overrode environment value ''{1}'').' -f $RegistryInfo.Registry, $RegistryInfo.PreviousRegistry
+        }
+        else {
+            $message = 'npm_config_registry: {0} (from ecc.user.settings.ps1).' -f $RegistryInfo.Registry
+        }
+        Write-EccLine -Kind Info -Message $message
+    }
+}
+
 function Write-EccJournalRootHint {
     param(
         [Parameter(Mandatory)]
@@ -229,6 +349,9 @@ function Invoke-EccDefaultBootstrapFlow {
     $userAlias = Get-EccCurrentUserAlias
     $userProfilePath = Get-EccUserProfilePath -RepositoryRoot $RepositoryRoot -UserAlias $userAlias
     $journalInfo = Initialize-EccJournalRoot -UserProfilePath $userProfilePath
+    [void](Initialize-EccJavaScriptRuntime -UserProfilePath $userProfilePath)
+    $npmRegistryInfo = Initialize-EccNpmRegistry -UserProfilePath $userProfilePath
+    Write-EccNpmRegistryHint -RegistryInfo $npmRegistryInfo
 
     Invoke-EccUserAfterInitHook -RepositoryRoot $RepositoryRoot
     Write-EccNextStepHint -UserProfilePath $userProfilePath -JournalInfo $journalInfo

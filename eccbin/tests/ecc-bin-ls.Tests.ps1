@@ -82,13 +82,13 @@ Describe 'ECC command catalog' {
     }
 
     It 'supports wildcard and fuzzy command-name searches' {
-        Test-EccCommandNameMatch -Name 'ecc-util-tenant-check' -Filter '*tenant*' |
+        Test-EccCommandNameMatch -Name 'ecc-util-status-check' -Filter '*status*' |
             Should -Be $true
-        Test-EccCommandNameMatch -Name 'ecc-util-tenant-check' -Filter 'tenant check' |
+        Test-EccCommandNameMatch -Name 'ecc-util-status-check' -Filter 'status check' |
             Should -Be $true
         Test-EccCommandNameMatch -Name 'ecc-util-git-check-repository-status' -Filter 'git status' |
             Should -Be $true
-        Test-EccCommandNameMatch -Name 'ecc-util-tenant-check' -Filter 'mail send' |
+        Test-EccCommandNameMatch -Name 'ecc-util-status-check' -Filter 'log sync' |
             Should -Be $false
     }
 
@@ -121,9 +121,9 @@ Describe 'ecc-bin-ls command' {
         Copy-Item -LiteralPath (Join-Path $global:EccBinLsTestBinRoot 'lib-ecc-topics.psm1') -Destination $fakeBin
         Copy-Item -LiteralPath (Join-Path $global:EccBinLsTestBinRoot 'lib-ecc-skills.psm1') -Destination $fakeBin
 
-        New-EccBinLsTestCommand -Directory $fakeUserBin -Name 'ecc-user-tenant-check' -Synopsis 'User tenant helper.'
-        New-EccBinLsTestCommand -Directory $fakeTopicBin -Name 'ecc-topic-tenant-check' -Synopsis 'Topic tenant helper.'
-        New-EccBinLsTestCommand -Directory $fakeBin -Name 'ecc-shared-tenant-check' -Synopsis 'Shared tenant helper.'
+        New-EccBinLsTestCommand -Directory $fakeUserBin -Name 'ecc-user-status-check' -Synopsis 'User status helper.'
+        New-EccBinLsTestCommand -Directory $fakeTopicBin -Name 'ecc-topic-status-check' -Synopsis 'Topic status helper.'
+        New-EccBinLsTestCommand -Directory $fakeBin -Name 'ecc-shared-status-check' -Synopsis 'Shared status helper.'
 
         [pscustomobject]@{
             TopicName = 'sample-topic'
@@ -136,7 +136,7 @@ Describe 'ecc-bin-ls command' {
             $env:ECC_USER_ALIAS = 'test-user'
             $env:PATH = @($fakeUserBin, $fakeBin) -join [IO.Path]::PathSeparator
 
-            $output = & (Join-Path $fakeBin 'ecc-bin-ls.ps1') tenant check 6>&1 | Out-String
+            $output = & (Join-Path $fakeBin 'ecc-bin-ls.ps1') status check 6>&1 | Out-String
         }
         finally {
             $env:ECC_USER_ALIAS = $originalAlias
@@ -146,9 +146,9 @@ Describe 'ecc-bin-ls command' {
         $output | Should -Match '1\. User commands'
         $output | Should -Match '2\. Topic commands'
         $output | Should -Match '3\. Shared ECC commands'
-        $output | Should -Match 'ecc-user-tenant-check'
-        $output | Should -Match 'ecc-topic-tenant-check'
-        $output | Should -Match 'ecc-shared-tenant-check'
+        $output | Should -Match 'ecc-user-status-check'
+        $output | Should -Match 'ecc-topic-status-check'
+        $output | Should -Match 'ecc-shared-status-check'
         $output | Should -Match (ConvertTo-EccRegexLiteral "$fakeUserBin [on PATH]")
         $output.IndexOf('1. User commands') | Should -BeLessThan $output.IndexOf('2. Topic commands')
         $output.IndexOf('2. Topic commands') | Should -BeLessThan $output.IndexOf('3. Shared ECC commands')
@@ -165,7 +165,7 @@ Describe 'ecc-bin-ls command' {
         $sharedOnlyOutput | Should -Not -Match '1\. User commands'
         $sharedOnlyOutput | Should -Not -Match '2\. Topic commands'
         $sharedOnlyOutput | Should -Match '3\. Shared ECC commands'
-        $sharedOnlyOutput | Should -Match 'ecc-shared-tenant-check'
+        $sharedOnlyOutput | Should -Match 'ecc-shared-status-check'
 
         $emptyOutput = & (Join-Path $fakeBin 'ecc-bin-ls.ps1') '*no-match*' 6>&1 | Out-String
         $emptyOutput | Should -Not -Match '1\. User commands'

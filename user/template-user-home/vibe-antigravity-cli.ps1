@@ -1,6 +1,11 @@
 #!/usr/bin/env pwsh
 #requires -Version 7.0
 
+param(
+    # Open Antigravity CLI's interactive Agent View ('agentview') instead of starting a new session.
+    [switch] $Resume
+)
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -18,6 +23,9 @@ Before acting on the next user request, run ecc-sys-user-whoami.ps1 and review
 its output. Read and follow every applicable AGENTS.md it identifies, including
 the ECC repository root and the launch-context parent-to-child instruction chain,
 before doing the requested work.
+Also discover and remember the current session log/transcript file path (e.g., JSONL)
+from runtime context, environment, or local agent storage to include in progress reports
+(strongly desired, optional; continue normally if unavailable).
 Write a progress report (use skill) after completing each meaningful milestone,
 summarizing (detailed, with identifiers) what was accomplished,
 relevant context, key decisions, discoveries, modified files, and remaining tasks.
@@ -114,8 +122,20 @@ try {
         }
     }
 
-    $agentArguments = @('--dangerously-skip-permissions') + @($modelPlan.Arguments) +
-        @('--prompt-interactive', $initialPrompt)
+    # Resume mode (-Resume):
+    # - Invokes the 'agentview' subcommand to open Antigravity CLI's interactive conversation picker
+    #   (unlike --resume/-r, which requires a specific conversation ID).
+    # - Omits --prompt-interactive and $initialPrompt so no new-session startup prompt is sent.
+    $agentArguments = @()
+    $agentArguments += '--dangerously-skip-permissions' # Auto-approve tool permission requests without prompting.
+    $agentArguments += @($modelPlan.Arguments)          # Optional pinned model flags from $PreferredAgentModel.
+    if ($Resume) {
+        $agentArguments += 'agentview'                  # Open the interactive Agent View conversation picker.
+    }
+    else {
+        $agentArguments += '--prompt-interactive'       # Start an interactive session with the initial prompt below.
+        $agentArguments += $initialPrompt               # Startup instructions sent at the start of a new session.
+    }
 
     Write-VibeLog "Launching '$($agentCommand.Source)' with $($agentArguments.Count) argument(s)." INFO
     & $agentCommand @agentArguments

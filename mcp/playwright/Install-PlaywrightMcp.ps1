@@ -6,7 +6,7 @@
     (@playwright/mcp), then print the ready-to-use stdio wrapper command.
 
 .DESCRIPTION
-    This is the one-shot setup entry point for the my-playwright-mcp project. It performs, in
+    This is the one-shot setup entry point for the ECC Playwright MCP integration. It performs, in
     order:
 
       1. Node.js / npx presence check (optionally installs Node.js via winget when missing).
@@ -20,7 +20,7 @@
          -SkipEdgeInstall to only check without installing.
       5. Pre-install the pinned version into .mcp using the configured public registry, then
          validate the INSTALLED bytes are Microsoft (offline). This is what makes session startup
-         do zero network I/O (no @latest resolution, no download, no blocked public registry URL).
+         do zero network I/O (no @latest resolution or runtime download).
       6. Prints the generated launch wrapper path for the user's MCP runtime.
 
     All heavy lifting lives in PlaywrightMcpLauncher.psm1 (imported below) so this script and
@@ -105,15 +105,19 @@ function Write-Info { param([string]$Text) Write-Host "    $Text" -ForegroundCol
 
 Write-Host "Playwright MCP setup (official Microsoft @playwright/mcp)" -ForegroundColor White -BackgroundColor DarkBlue
 
-# --- 1. Node.js / npx ------------------------------------------------------
-Write-Step "Checking Node.js and npx"
+# --- 1. JavaScript runtime (Node.js / Bun) ---------------------------------
+# Reads ECC_JAVASCRIPT_RUNTIME (exported by ECC startup from ecc.javascript.runtime,
+# defaulting to 'auto') so this installer works with Bun when Node.js is disabled on
+# a managed workstation without requiring an extra CLI parameter.
+$requestedRuntime = if (Test-EccStringBlank $env:ECC_JAVASCRIPT_RUNTIME) { 'auto' } else { $env:ECC_JAVASCRIPT_RUNTIME.Trim().ToLowerInvariant() }
+Write-Step "Checking JavaScript runtime (preference: $requestedRuntime)"
 try {
-    $node = Test-PlaywrightMcpNode
-    Write-Ok "Node.js $($node.NodeVersion) at $($node.NodePath)"
-    Write-Ok "npx $($node.NpxVersion) at $($node.NpxPath)"
+    $jsRuntime = Resolve-PlaywrightMcpJsRuntime -RequirePackageManager
+    Write-Ok "Using $($jsRuntime.Runtime) $($jsRuntime.Version) at $($jsRuntime.ExecutablePath)"
+    Write-Ok "Package manager: $($jsRuntime.PackageManager) at $($jsRuntime.PackageManagerPath)"
 }
 catch {
-    if ($IsWindows -and $InstallNodeIfMissing -and (Test-EccCommandAvailable -Name winget -Application)) {
+    if ($IsWindows -and $InstallNodeIfMissing -and $requestedRuntime -ne 'bun' -and (Test-EccCommandAvailable -Name winget -Application)) {
         Write-Info "Node.js missing - installing official OpenJS.NodeJS.LTS via winget..."
         & winget install --id OpenJS.NodeJS.LTS --source winget --accept-source-agreements --accept-package-agreements
         Assert-EccExitCode -ExitCode $LASTEXITCODE -Message 'winget could not install Node.js.'
@@ -123,11 +127,28 @@ catch {
     throw
 }
 
-# --- 2. npm feed -----------------------------------------------------------
-Write-Step "Checking npm registry (feed)"
-$feed = Test-PlaywrightMcpNpmFeed
-if ($feed.Configured) {
-    Write-Info "npm registry: $($feed.Registry)"
+# --- 2. Package registry (feed) --------------------------------------------
+Write-Step "Checking package registry (feed)"
+$envRegistry = if (-not (Test-EccStringBlank $env:npm_config_registry)) {
+    $env:npm_config_registry.Trim()
+}
+elseif (-not (Test-EccStringBlank $env:NPM_CONFIG_REGISTRY)) {
+    $env:NPM_CONFIG_REGISTRY.Trim()
+}
+else {
+    ''
+}
+if (-not (Test-EccStringBlank $envRegistry)) {
+    Write-Info "npm_config_registry: $envRegistry (used natively by $($jsRuntime.PackageManager))"
+}
+elseif ($jsRuntime.Runtime -eq 'bun') {
+    Write-Info 'Bun registry: default (set npm_config_registry or ecc.javascript.npm.registry to use a custom proxy)'
+}
+else {
+    $feed = Test-PlaywrightMcpNpmFeed
+    if ($feed.Configured) {
+        Write-Info "npm registry: $($feed.Registry)"
+    }
 }
 
 # --- 3. SOURCE VALIDATION --------------------------------------------------
@@ -145,7 +166,7 @@ if ($IsWindows -and -not $ExecutablePath -and $SkipEdgeInstall) {
 elseif ($IsWindows -and -not $ExecutablePath) {
     # Edge support is ensured BY DEFAULT: if the browser Playwright's --browser=msedge channel
     # drives is missing, install the OFFICIAL Microsoft Edge via winget (Microsoft.Edge). On
-    # managed devices Edge is normally already present, so this is a fast no-op.
+    # Windows, Edge is normally already present, so this is a fast no-op.
     $edgeInfo = Install-PlaywrightMcpEdge -InstallIfMissing
     Write-Ok "Edge: $($edgeInfo.Path)$(if ($edgeInfo.Version) { " (v$($edgeInfo.Version))" })"
 }
@@ -160,7 +181,7 @@ Write-Info "Session startup now performs ZERO network I/O (no @latest resolution
 if ($IsLinux -and -not $ExecutablePath -and $Browser -in @('chromium', 'firefox', 'webkit')) {
     Write-Step "Installing Playwright $Browser"
     $playwrightCli = Join-EccPath $ThisScriptFolderPath '.mcp' 'node_modules' 'playwright' 'cli.js'
-    & node $playwrightCli install $Browser
+    & $jsRuntime.ExecutablePath $playwrightCli install $Browser
     Assert-EccExitCode -ExitCode $LASTEXITCODE -Message "$Browser installation failed."
 }
 

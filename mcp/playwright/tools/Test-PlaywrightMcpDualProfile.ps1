@@ -18,7 +18,7 @@ Import-Module (Join-Path $componentRoot 'PlaywrightMcpLauncher.psm1') -Force -Wa
 Import-Module (Join-Path $componentRoot 'PlaywrightMcpPool.psm1') -Force -WarningAction SilentlyContinue
 Import-Module (Join-Path $componentRoot '../../eccbin/lib-ecc-std.psm1') -Force
 [void](Assert-PlaywrightMcpInstalledIsMicrosoft)
-$node = Test-PlaywrightMcpNode
+$jsRuntime = Resolve-PlaywrightMcpJsRuntime
 $sandbox = Assert-PlaywrightMcpProfileSafe -UserDataDir $SandboxRootPath
 if ((Test-EccDirectoryPath $sandbox) -or (Test-EccFilePath $sandbox)) {
     throw 'Dual-profile tests require a fresh, nonexistent -SandboxRootPath.'
@@ -30,7 +30,7 @@ $runtimeParameters = @{
 $runtime = Resolve-PlaywrightMcpRuntimeRoot @runtimeParameters
 $oldEnvironment = @{}
 foreach ($entry in Get-ChildItem Env:) {
-    if ($entry.Name -like 'ECC_MCP_PLAYWRIGHT_*' -or $entry.Name -like 'ECC_AGENT_*') {
+    if ($entry.Name -like 'ECC_MCP_PLAYWRIGHT_*' -or $entry.Name -like 'ECC_AGENT_*' -or $entry.Name -eq 'ECC_JAVASCRIPT_RUNTIME') {
         $oldEnvironment[$entry.Name] = $entry.Value
     }
 }
@@ -67,7 +67,7 @@ try {
         '--pwsh', (Get-Command pwsh -CommandType Application).Source
     )
     if ($RunBrowser) { $arguments += '--run-browser' }
-    & $node.NodePath @arguments
+    & $jsRuntime.ExecutablePath @arguments
     Assert-EccExitCode -ExitCode $LASTEXITCODE -Message 'Dual-profile MCP test failed.'
 }
 finally {
@@ -77,7 +77,7 @@ finally {
         $canRemove = $status.running -eq 0 -and $status.quarantinedRecords -eq 0
     }
     foreach ($entry in Get-ChildItem Env:) {
-        if ($entry.Name -like 'ECC_MCP_PLAYWRIGHT_*' -or $entry.Name -like 'ECC_AGENT_*') {
+        if ($entry.Name -like 'ECC_MCP_PLAYWRIGHT_*' -or $entry.Name -like 'ECC_AGENT_*' -or $entry.Name -eq 'ECC_JAVASCRIPT_RUNTIME') {
             [Environment]::SetEnvironmentVariable($entry.Name, $null, 'Process')
         }
     }

@@ -69,7 +69,4 @@ need an OS-enforced trust boundary.
 | [mcp/](mcp/) | Optional MCP packages and setup helpers |
 
 [Command reference](eccbin.md) · [Architecture and upgrades](docs/architecture.md) ·
-[Integrations](docs/integrations.md) · [Contributing](CONTRIBUTING.md)
-
-The [contributing guide](CONTRIBUTING.md#public-release) records the outstanding
-license, approval, and publication work for an open-source release.
+[Integrations](docs/integrations.md)

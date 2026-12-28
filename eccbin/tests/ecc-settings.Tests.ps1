@@ -219,4 +219,53 @@ Write-Output 'extra'
         $value | Should -Be (Join-Path $HOME 'ECC_SHARE/ecc-journal')
     }
 
+    It 'publishes ecc.javascript.runtime with auto default and validates allowed values' {
+        $catalog = @(Get-EccSettingCatalog)
+        $entry = $catalog | Where-Object { $_.Key -eq 'ecc.javascript.runtime' }
+        $entry | Should -Not -BeNullOrEmpty
+        $entry.Default | Should -Be 'auto'
+        $entry.AllowedValues | Should -Contain 'auto'
+        $entry.AllowedValues | Should -Contain 'node'
+        $entry.AllowedValues | Should -Contain 'bun'
+
+        $profile = Join-Path $TestDrive 'js-runtime-profile'
+        New-EccDirectory $profile
+        $settingsPath = Join-Path $profile 'ecc.user.settings.ps1'
+
+        "@{ 'ecc.javascript.runtime' = 'bun' }" |
+            Set-Content -LiteralPath $settingsPath -Encoding utf8
+        (Get-EccSettingValue -Key 'ecc.javascript.runtime' -UserProfilePath $profile) | Should -Be 'bun'
+
+        "@{ 'ecc.javascript.runtime' = 'deno' }" |
+            Set-Content -LiteralPath $settingsPath -Encoding utf8
+        { Get-EccSettings -UserProfilePath $profile } |
+            Should -Throw '*unsupported value*deno*'
+    }
+
+    It 'publishes ecc.javascript.npm.registry with empty default and validates URLs' {
+        $catalog = @(Get-EccSettingCatalog)
+        $entry = $catalog | Where-Object { $_.Key -eq 'ecc.javascript.npm.registry' }
+        $entry | Should -Not -BeNullOrEmpty
+        $entry.Default | Should -Be ''
+
+        $profile = Join-Path $TestDrive 'npm-registry-profile'
+        New-EccDirectory $profile
+        $settingsPath = Join-Path $profile 'ecc.user.settings.ps1'
+
+        "@{ 'ecc.javascript.npm.registry' = 'https://registry.npmjs.org/' }" |
+            Set-Content -LiteralPath $settingsPath -Encoding utf8
+        (Get-EccSettingValue -Key 'ecc.javascript.npm.registry' -UserProfilePath $profile) |
+            Should -Be 'https://registry.npmjs.org/'
+
+        "@{ 'ecc.javascript.npm.registry' = 'not-a-url' }" |
+            Set-Content -LiteralPath $settingsPath -Encoding utf8
+        { Get-EccSettings -UserProfilePath $profile } |
+            Should -Throw '*must be an absolute http:// or https:// URL*'
+
+        "@{ 'ecc.javascript.npm.registry' = 'file:///tmp/registry' }" |
+            Set-Content -LiteralPath $settingsPath -Encoding utf8
+        { Get-EccSettings -UserProfilePath $profile } |
+            Should -Throw '*must be an absolute http:// or https:// URL*'
+    }
+
 }

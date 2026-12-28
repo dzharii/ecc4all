@@ -9,6 +9,18 @@ defaults. See mcp/playwright/README.md for complete setting relationships.
     # Startup terminal example:
     # 'ecc.startup.terminal.linux' = 'ghostty'
 
+    # Preferred JavaScript runtime for ECC tooling such as Playwright MCP ('auto', 'node', 'bun').
+    # 'auto' uses Node.js 20+ when runnable and falls back to Bun 1.4+ (for example when Node.js
+    # is disabled on a managed workstation).
+    # 'ecc.javascript.runtime' = 'auto'
+
+    # Optional default npm registry URL (for example a corporate proxy). When set and
+    # npm_config_registry is not already defined in the environment, ECC exports this value
+    # as npm_config_registry at startup so both npm and Bun use one consistent registry.
+    # Leave commented to use npm/Bun defaults. Do not commit internal private feed URLs to
+    # public repositories.
+    # 'ecc.javascript.npm.registry' = 'https://registry.npmjs.org/'
+
     # Journal storage root for progress reports and notes.
     # Leave empty (or commented) to use ~/.ecc/journals on all platforms.
     # Set to a cloud-synced folder (OneDrive, Google Drive, Dropbox) to share across machines:

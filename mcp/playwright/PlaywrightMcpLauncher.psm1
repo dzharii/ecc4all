@@ -43,15 +43,6 @@ $script:PlaywrightMcpExpectedAuthor = 'Microsoft Corporation'
 # Pinned, exact package version. The runtime never resolves @latest.
 $script:PlaywrightMcpDefaultVersion = '0.0.78'
 
-# Public registry by default. A user can override it for a managed workstation
-# without writing that environment-specific value into the repository.
-$script:PlaywrightMcpFeed = if (Test-EccStringBlank $env:ECC_MCP_PLAYWRIGHT_NPM_REGISTRY) {
-    'https://registry.npmjs.org/'
-}
-else {
-    $env:ECC_MCP_PLAYWRIGHT_NPM_REGISTRY.Trim().TrimEnd('/') + '/'
-}
-
 # Project-local install location + the generated single-token launch wrapper.
 $script:PlaywrightMcpProjectRoot = $PSScriptRoot
 $script:PlaywrightMcpInstallDir  = Join-EccPath $PSScriptRoot '.mcp'
@@ -105,48 +96,299 @@ $script:EdgeDefaultPaths = if ($IsWindows) {
 }
 
 # ---------------------------------------------------------------------------
-# Node.js / npx prerequisites
+# JavaScript runtime resolution (Node.js / Bun)
 # ---------------------------------------------------------------------------
 
-# Confirms Node.js (and its bundled npm/npx) are on PATH. The MCP is launched offline by running
-# the installed 'cli.js' via 'node'; 'npm' is used to pre-install the pinned package through the
-# pinned registry. Returns an object with the resolved versions/paths. Throws when Node.js is missing -
-# the classic Playwright-MCP failure "spawn node ENOENT" is exactly a missing-Node situation.
+# Minimum supported runtime versions:
+#   * Node.js 20+ (modern LTS floor; Node 18 is end-of-life).
+#   * Bun 1.4.0+ (required on Windows for Playwright Chromium launch pipes/sockets;
+#     earlier Bun 1.x releases hang when launching Chromium on Windows, fixed in
+#     oven-sh/bun#15679 / PR #31829).
+$script:PlaywrightMcpMinNodeMajor = 20
+$script:PlaywrightMcpMinBunVersion = [version]'1.4.0'
+
+# Locates Bun on PATH first, then checks the standard per-user install location.
+# MCP hosts (such as Codex, Antigravity, or Windows launchers) sometimes spawn
+# stdio servers with a reduced PATH that omits ~/.bun/bin.
+function Find-PlaywrightMcpBunPath {
+    param()
+
+    $command = Find-EccCommand -Name bun -Application
+    if ($null -ne $command) {
+        return $command.Source
+    }
+
+    if (-not (Test-EccStringBlank $HOME)) {
+        $bunExecutable = if ($IsWindows) { 'bun.exe' } else { 'bun' }
+        $fallback = Join-EccPath $HOME '.bun' 'bin' $bunExecutable
+        if (Test-EccFilePath $fallback) {
+            return $fallback
+        }
+    }
+
+    return $null
+}
+
+# Probes Node.js (and optionally npm/npx) without throwing. On managed Windows
+# workstations governed by AppLocker or Windows Defender Application Control
+# (WDAC), node.exe may still exist on PATH while OS policy blocks execution;
+# catching probe failures lets 'auto' mode fall back cleanly to Bun.
+function Test-PlaywrightMcpNodeCandidate {
+    param(
+        [switch] $RequirePackageManager,
+        [switch] $RequireNpx
+    )
+
+    $node = Find-EccCommand -Name node -Application
+    if ($null -eq $node) {
+        return @{
+            Available = $false
+            Reason = "Node.js was not found on PATH. Playwright MCP requires Node.js $script:PlaywrightMcpMinNodeMajor+ or Bun $script:PlaywrightMcpMinBunVersion+."
+        }
+    }
+
+    try {
+        $nodeProbe = Invoke-EccNativeCommand -Command $node.Source -Arguments @('--version')
+    }
+    catch {
+        return @{
+            Available = $false
+            Reason = "Node.js at '$($node.Source)' could not be executed (it may be blocked by system policy): $($_.Exception.Message)"
+        }
+    }
+
+    $nodeVersion = Get-EccFirstNonBlankLine $nodeProbe.Output
+    if ($nodeProbe.ExitCode -ne 0) {
+        return @{
+            Available = $false
+            Reason = "Node.js at '$($node.Source)' failed version check (exit $($nodeProbe.ExitCode))."
+        }
+    }
+    if ($nodeVersion -notmatch '^v(\d+)\.' -or [int]$Matches[1] -lt $script:PlaywrightMcpMinNodeMajor) {
+        return @{
+            Available = $false
+            Reason = "Playwright MCP requires Node.js $script:PlaywrightMcpMinNodeMajor or later (found '$nodeVersion')."
+        }
+    }
+
+    $npm = Find-EccCommand -Name npm
+    $npx = Find-EccCommand -Name npx
+    if ($RequirePackageManager -and $null -eq $npm) {
+        return @{
+            Available = $false
+            Reason = 'npm was not found on PATH even though Node.js is present. Reinstall Node.js so that npm is available.'
+        }
+    }
+    if ($RequireNpx -and ($null -eq $npx -or $null -eq $npm)) {
+        return @{
+            Available = $false
+            Reason = 'npm or npx was not found on PATH even though Node.js is present. Reinstall Node.js so that npx is available.'
+        }
+    }
+
+    $npxVersion = $null
+    if ($RequireNpx -and $null -ne $npx) {
+        try {
+            $npxProbe = Invoke-EccNativeCommand -Command 'npx' -Arguments @('--version')
+        }
+        catch {
+            return @{
+                Available = $false
+                Reason = "npx could not be executed: $($_.Exception.Message)"
+            }
+        }
+        $npxVersion = Get-EccFirstNonBlankLine $npxProbe.Output
+        if ($npxProbe.ExitCode -ne 0) {
+            return @{
+                Available = $false
+                Reason = 'npx --version failed.'
+            }
+        }
+    }
+
+    return @{
+        Available = $true
+        Runtime = 'node'
+        ExecutablePath = $node.Source
+        Version = $nodeVersion
+        PackageManager = 'npm'
+        PackageManagerPath = if ($null -ne $npm) { $npm.Source } else { $null }
+        NpxPath = if ($null -ne $npx) { $npx.Source } else { $null }
+        NpxVersion = $npxVersion
+    }
+}
+
+# Probes Bun without throwing and enforces the 1.4.0+ floor needed for Windows
+# Playwright Chromium support.
+function Test-PlaywrightMcpBunCandidate {
+    param()
+
+    $bunPath = Find-PlaywrightMcpBunPath
+    if (Test-EccStringBlank $bunPath) {
+        return @{
+            Available = $false
+            Reason = "Bun was not found on PATH or under ~/.bun/bin. Install Bun $script:PlaywrightMcpMinBunVersion or later."
+        }
+    }
+
+    try {
+        $bunProbe = Invoke-EccNativeCommand -Command $bunPath -Arguments @('--version')
+    }
+    catch {
+        return @{
+            Available = $false
+            Reason = "Bun at '$bunPath' could not be executed: $($_.Exception.Message)"
+        }
+    }
+
+    $bunVersionText = Get-EccFirstNonBlankLine $bunProbe.Output
+    if ($bunProbe.ExitCode -ne 0) {
+        return @{
+            Available = $false
+            Reason = "Bun at '$bunPath' failed version check (exit $($bunProbe.ExitCode))."
+        }
+    }
+
+    if ($bunVersionText -notmatch '^(\d+)\.(\d+)\.(\d+)') {
+        return @{
+            Available = $false
+            Reason = "Could not parse Bun version from '$bunVersionText'."
+        }
+    }
+
+    $parsedVersion = [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])"
+    if ($parsedVersion -lt $script:PlaywrightMcpMinBunVersion) {
+        return @{
+            Available = $false
+            Reason = "Playwright MCP requires Bun $script:PlaywrightMcpMinBunVersion or later for Windows Chromium compatibility (found '$bunVersionText'). Run 'bun upgrade'."
+        }
+    }
+
+    return @{
+        Available = $true
+        Runtime = 'bun'
+        ExecutablePath = $bunPath
+        Version = $bunVersionText
+        PackageManager = 'bun'
+        PackageManagerPath = $bunPath
+    }
+}
+
+# Resolves the JavaScript runtime (Node.js or Bun) from ECC_JAVASCRIPT_RUNTIME
+# (or an explicit -Preference override). Exists so Playwright MCP continues to
+# install, validate, and run on workstations where Node.js is disabled by
+# security policy (AppLocker/WDAC) by switching to or falling back to Bun 1.4+.
+function Resolve-PlaywrightMcpJsRuntime {
+    param(
+        [string] $Preference,
+        [switch] $RequirePackageManager
+    )
+
+    $effectivePreference = $Preference
+    if (Test-EccStringBlank $effectivePreference) {
+        $effectivePreference = $env:ECC_JAVASCRIPT_RUNTIME
+    }
+    if (Test-EccStringBlank $effectivePreference) {
+        $effectivePreference = 'auto'
+    }
+    $effectivePreference = $effectivePreference.Trim().ToLowerInvariant()
+
+    if ($effectivePreference -notin @('auto', 'node', 'bun')) {
+        throw "Unsupported JavaScript runtime preference '$effectivePreference'. Allowed values: auto, node, bun."
+    }
+
+    if ($effectivePreference -eq 'node') {
+        $nodeResult = Test-PlaywrightMcpNodeCandidate -RequirePackageManager:$RequirePackageManager
+        if (-not $nodeResult.Available) {
+            throw $nodeResult.Reason
+        }
+        return @{
+            Runtime = $nodeResult.Runtime
+            ExecutablePath = $nodeResult.ExecutablePath
+            Version = $nodeResult.Version
+            PackageManager = $nodeResult.PackageManager
+            PackageManagerPath = $nodeResult.PackageManagerPath
+        }
+    }
+
+    if ($effectivePreference -eq 'bun') {
+        # Strict 'bun' mode intentionally never probes or executes node, npm, or npx.
+        $bunResult = Test-PlaywrightMcpBunCandidate
+        if (-not $bunResult.Available) {
+            throw $bunResult.Reason
+        }
+        return @{
+            Runtime = $bunResult.Runtime
+            ExecutablePath = $bunResult.ExecutablePath
+            Version = $bunResult.Version
+            PackageManager = $bunResult.PackageManager
+            PackageManagerPath = $bunResult.PackageManagerPath
+        }
+    }
+
+    # 'auto': prefer Node.js 20+ when runnable; fall back to Bun 1.4+ when Node.js
+    # is absent, outdated, or blocked from executing.
+    $nodeCandidate = Test-PlaywrightMcpNodeCandidate -RequirePackageManager:$RequirePackageManager
+    if ($nodeCandidate.Available) {
+        return @{
+            Runtime = $nodeCandidate.Runtime
+            ExecutablePath = $nodeCandidate.ExecutablePath
+            Version = $nodeCandidate.Version
+            PackageManager = $nodeCandidate.PackageManager
+            PackageManagerPath = $nodeCandidate.PackageManagerPath
+        }
+    }
+
+    $bunCandidate = Test-PlaywrightMcpBunCandidate
+    if ($bunCandidate.Available) {
+        return @{
+            Runtime = $bunCandidate.Runtime
+            ExecutablePath = $bunCandidate.ExecutablePath
+            Version = $bunCandidate.Version
+            PackageManager = $bunCandidate.PackageManager
+            PackageManagerPath = $bunCandidate.PackageManagerPath
+        }
+    }
+
+    throw "No supported JavaScript runtime is available. Node.js check: $($nodeCandidate.Reason) Bun check: $($bunCandidate.Reason)"
+}
+
+# Confirms Node.js (and its bundled npm/npx) are on PATH. Retained for backward
+# compatibility with existing callers and tests; new code should call
+# Resolve-PlaywrightMcpJsRuntime so Bun fallback and ECC_JAVASCRIPT_RUNTIME apply.
 function Test-PlaywrightMcpNode {
     [CmdletBinding()]
     param()
 
-    $node = Find-EccCommand -Name node -Application
-    $npx  = Find-EccCommand -Name npx
-    $npm  = Find-EccCommand -Name npm
-
-    if (-not $node) {
-        throw "Node.js was not found on PATH. Playwright MCP runs the installed 'cli.js' via 'node', which requires Node.js. Install the official Node.js (e.g. 'winget install OpenJS.NodeJS.LTS') and restart the terminal."
+    $nodeResult = Test-PlaywrightMcpNodeCandidate -RequirePackageManager -RequireNpx
+    if (-not $nodeResult.Available) {
+        throw $nodeResult.Reason
     }
-    if (-not $npx -or -not $npm) {
-        throw "npm or npx was not found on PATH even though Node.js is present. Reinstall Node.js so that npx is available."
-    }
-
-    $nodeProbe = Invoke-EccNativeCommand -Command 'node' -Arguments @('--version')
-    $nodeVersion = Get-EccFirstNonBlankLine $nodeProbe.Output
-    if ($nodeProbe.ExitCode -ne 0 -or $nodeVersion -notmatch '^v(\d+)\.' -or [int]$Matches[1] -lt 18) {
-        throw 'Playwright MCP requires Node.js 18 or later.'
-    }
-    $npxProbe = Invoke-EccNativeCommand -Command 'npx' -Arguments @('--version')
-    $npxVersion = Get-EccFirstNonBlankLine $npxProbe.Output
-    if ($npxProbe.ExitCode -ne 0) { throw 'npx --version failed.' }
 
     return [pscustomobject]@{
-        NodePath    = $node.Source
-        NodeVersion = $nodeVersion
-        NpxPath     = $npx.Source
-        NpxVersion  = $npxVersion
+        NodePath    = $nodeResult.ExecutablePath
+        NodeVersion = $nodeResult.Version
+        NpxPath     = $nodeResult.NpxPath
+        NpxVersion  = $nodeResult.NpxVersion
     }
 }
 
 # ---------------------------------------------------------------------------
 # npm feed (registry) check
 # ---------------------------------------------------------------------------
+
+# Reports the active npm_config_registry environment variable when set (empty if unset).
+function Get-PlaywrightMcpActiveNpmRegistry {
+    param()
+
+    if (-not (Test-EccStringBlank $env:npm_config_registry)) {
+        return $env:npm_config_registry.Trim()
+    }
+    if (-not (Test-EccStringBlank $env:NPM_CONFIG_REGISTRY)) {
+        return $env:NPM_CONFIG_REGISTRY.Trim()
+    }
+    return ''
+}
 
 # Reports the effective npm registry without changing user configuration.
 function Test-PlaywrightMcpNpmFeed {
@@ -181,18 +423,32 @@ function Assert-PlaywrightMcpPackageIsMicrosoft {
         [string]$PackageVersion = $script:PlaywrightMcpDefaultVersion
     )
 
+    $runtime = Resolve-PlaywrightMcpJsRuntime -RequirePackageManager
     $spec = "$script:PlaywrightMcpPackageName@$PackageVersion"
+    $activeRegistry = Get-PlaywrightMcpActiveNpmRegistry
+    if (-not (Test-EccStringBlank $activeRegistry)) {
+        Write-Host "[playwright-mcp] Using npm_config_registry: $activeRegistry"
+    }
 
-    # NOTE: npm.ps1 re-parses+Invoke-Expressions the arg text, so any $script:-qualified variable
-    # would rebind to npm.ps1's own scope and be unset - use a plain local ($feedUrl) instead.
-    $feedUrl = $script:PlaywrightMcpFeed
-    $rawJsonResult = Invoke-EccNativeCommand -Command 'npm' -Arguments @(
-        'view', $spec, 'author.name', 'author', 'repository.url', 'name', 'version',
-        '--registry', $feedUrl, '--loglevel=error', '--json'
-    )
+    # Both npm and Bun honor the standard npm_config_registry environment variable
+    # (exported at ECC startup when ecc.javascript.npm.registry is configured) as well
+    # as user npm/Bun config, so no custom --registry flag is passed here.
+    if ($runtime.Runtime -eq 'bun') {
+        $rawJsonResult = Invoke-EccNativeCommand -Command $runtime.ExecutablePath -Arguments @(
+            'info', $spec, '--json'
+        )
+    }
+    else {
+        $rawJsonResult = Invoke-EccNativeCommand -Command 'npm' -Arguments @(
+            'view', $spec, 'author.name', 'author', 'repository.url', 'name', 'version',
+            '--loglevel=error', '--json'
+        )
+    }
     $rawJson = $rawJsonResult.Output | Out-String
     if ($rawJsonResult.ExitCode -ne 0 -or (Test-EccStringBlank $rawJson)) {
-        throw "Could not read npm metadata for '$spec' (npm view failed). Refusing to load Playwright MCP without validating its source. Output: $rawJson"
+        $toolName = if ($runtime.Runtime -eq 'bun') { 'bun info' } else { 'npm view' }
+        $registryContext = if (-not (Test-EccStringBlank $activeRegistry)) { " (npm_config_registry='$activeRegistry')" } else { '' }
+        throw "Could not read package metadata for '$spec'$registryContext ($toolName failed). Refusing to load Playwright MCP without validating its source. Output: $rawJson"
     }
 
     try {
@@ -292,9 +548,9 @@ function Get-PlaywrightMcpResources {
         [string] $InstallDir = $script:PlaywrightMcpInstallDir
     )
 
-    [void](Test-PlaywrightMcpNode)
+    $runtime = Resolve-PlaywrightMcpJsRuntime
     $discoveryScript = Join-EccPath $PSScriptRoot 'tools' 'discover-playwright-resources.js'
-    $result = Invoke-EccNativeCommand -Command 'node' -Arguments @($discoveryScript, $InstallDir)
+    $result = Invoke-EccNativeCommand -Command $runtime.ExecutablePath -Arguments @($discoveryScript, $InstallDir)
     if ($result.ExitCode -ne 0) {
         throw "Playwright resource discovery failed. $($result.Output | Out-String)"
     }
@@ -377,9 +633,10 @@ function Assert-PlaywrightMcpInstalledIsMicrosoft {
     }
 }
 
-# Installs (or reinstalls) the pinned package from the configured public registry.
-# feed into the project-local .mcp\ folder. Writes a project-local .mcp\.npmrc pinning the feed
-# so the install never touches the blocked public registry, then validates the result offline.
+# Installs (or reinstalls) the pinned package into the project-local .mcp\ folder
+# without modifying global npm/Bun config, then validates the result offline.
+# Registry selection is delegated to standard npm_config_registry / user config so
+# organizational proxies apply uniformly across npm and Bun.
 function Install-PlaywrightMcpPackage {
     [CmdletBinding()]
     param(
@@ -388,7 +645,7 @@ function Install-PlaywrightMcpPackage {
         [switch]$Force
     )
 
-    [void](Test-PlaywrightMcpNode)
+    $runtime = Resolve-PlaywrightMcpJsRuntime -RequirePackageManager
 
     $state = Test-PlaywrightMcpInstalled
     if ($state.Installed -and $state.Version -eq $PackageVersion -and -not $Force) {
@@ -398,22 +655,38 @@ function Install-PlaywrightMcpPackage {
 
     New-EccDirectory $script:PlaywrightMcpInstallDir
 
-    # Project-local .npmrc so npm resolves through the Microsoft feed regardless of the global
-    # prefix/npmrc (which is lost when --prefix relocates globalconfig). This file is generated,
-    # not user config, so we are not rewriting the user's ~/.npmrc.
-    $npmrc = Join-EccPath $script:PlaywrightMcpInstallDir '.npmrc'
-    Write-EccTextFile -Path $npmrc -Content "registry=$script:PlaywrightMcpFeed`n"
-
     $spec = "$script:PlaywrightMcpPackageName@$PackageVersion"
-    Write-Host "[playwright-mcp] Installing $spec through the configured public registry ($script:PlaywrightMcpFeed) ..."
-    # Plain locals: npm.ps1 re-parses+Invoke-Expressions the arg text, so $script:-qualified
-    # variables would rebind to npm.ps1's scope and be unset. Locals resolve via dynamic scope.
-    $feedUrl    = $script:PlaywrightMcpFeed
     $installDir = $script:PlaywrightMcpInstallDir
-    & npm install --prefix $installDir $spec --registry $feedUrl --ignore-scripts --no-audit --no-fund 2>&1 |
-        ForEach-Object { Write-Host "    $_" }
-    if ($LASTEXITCODE -ne 0) {
-        throw "npm install of '$spec' failed (exit $LASTEXITCODE). Confirm registry '$script:PlaywrightMcpFeed' is reachable."
+    $activeRegistry = Get-PlaywrightMcpActiveNpmRegistry
+    $registryContext = if (-not (Test-EccStringBlank $activeRegistry)) { " (npm_config_registry='$activeRegistry')" } else { '' }
+    Write-Host "[playwright-mcp] Installing $spec via $($runtime.PackageManager)$registryContext ..."
+
+    # Remove any legacy generated .mcp/.npmrc so a stale pinned registry file cannot
+    # interfere with the user's npm/Bun configuration or npm_config_registry.
+    Remove-EccPathIfExists (Join-EccPath $installDir '.npmrc')
+
+    if ($runtime.Runtime -eq 'bun') {
+        # Ensure a minimal local manifest exists in .mcp/ so 'bun add --cwd' installs
+        # deterministically into .mcp/node_modules. Bun reads npm_config_registry natively.
+        $packageJsonPath = Join-EccPath $installDir 'package.json'
+        if (-not (Test-EccFilePath $packageJsonPath)) {
+            Write-EccTextFile -Path $packageJsonPath -Content "{`"private`":true}`n"
+        }
+        $bunExe = $runtime.ExecutablePath
+        & $bunExe add --cwd $installDir --exact --ignore-scripts $spec 2>&1 |
+            ForEach-Object { Write-Host "    $_" }
+        if ($LASTEXITCODE -ne 0) {
+            throw "bun add of '$spec'$registryContext failed (exit $LASTEXITCODE). Confirm your configured npm registry is reachable."
+        }
+    }
+    else {
+        # Plain locals: npm.ps1 re-parses+Invoke-Expressions the arg text, so $script:-qualified
+        # variables would rebind to npm.ps1's scope and be unset. Locals resolve via dynamic scope.
+        & npm install --prefix $installDir $spec --ignore-scripts --no-audit --no-fund 2>&1 |
+            ForEach-Object { Write-Host "    $_" }
+        if ($LASTEXITCODE -ne 0) {
+            throw "npm install of '$spec'$registryContext failed (exit $LASTEXITCODE). Confirm your configured npm registry is reachable."
+        }
     }
 
     $validated = Assert-PlaywrightMcpInstalledIsMicrosoft
@@ -458,8 +731,8 @@ function Test-PlaywrightMcpEdge {
 
 # Ensures Microsoft Edge (the browser Playwright's msedge channel drives) is installed. If Edge
 # is already present this is a no-op. When missing and -InstallIfMissing is set, it installs the
-# OFFICIAL MICROSOFT Edge through winget (id 'Microsoft.Edge', published by Microsoft) - never a
-# third-party or ad-hoc download, per this project's Microsoft-only directive. Returns the same
+# OFFICIAL MICROSOFT Edge through winget (id 'Microsoft.Edge', published by Microsoft) rather
+# than a third-party or ad-hoc download. Returns the same
 # shape as Test-PlaywrightMcpEdge; throws only when Edge is missing and cannot be installed.
 function Install-PlaywrightMcpEdge {
     [CmdletBinding()]
@@ -610,14 +883,16 @@ function Get-PlaywrightMcpArg {
         [switch]$SkipSourceValidation
     )
 
-    # 1. Node.js must be present (runs the installed cli.js).
-    [void](Test-PlaywrightMcpNode)
+    # 1. A supported JavaScript runtime (Node.js 20+ or Bun 1.4+) must be available.
+    $runtime = Resolve-PlaywrightMcpJsRuntime
 
-    # 2. Report the npm feed (warn only; never rewrite user config).
-    [void](Test-PlaywrightMcpNpmFeed)
+    # 2. Report the npm feed when using Node.js (warn only; never rewrite user config).
+    # Under Bun, skip invoking npm so strict Bun mode never touches node/npm.
+    if ($runtime.Runtime -eq 'node') {
+        [void](Test-PlaywrightMcpNpmFeed)
+    }
 
-    # 3. Ensure the pinned package is available. An administrator may disable
-    #    external package access; callers must validate that policy separately.
+    # 3. Ensure the pinned package is available.
     $state = Test-PlaywrightMcpInstalled
     if (-not $state.Installed -or $state.Version -ne $PackageVersion) {
         throw "Playwright MCP $PackageVersion is unavailable. Run Install-PlaywrightMcp.ps1 first."
@@ -685,6 +960,7 @@ function Get-PlaywrightMcpArg {
 }
 
 Export-ModuleMember -Function @(
+    'Resolve-PlaywrightMcpJsRuntime',
     'Test-PlaywrightMcpNode',
     'Test-PlaywrightMcpNpmFeed',
     'Assert-PlaywrightMcpPackageIsMicrosoft',

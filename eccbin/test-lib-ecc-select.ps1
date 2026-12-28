@@ -31,7 +31,7 @@ function Strip-Ansi {
     return ($Text -replace "$([char]27)\[[0-9;]*[A-Za-z]", '')
 }
 
-$items = @('alpha-topic', 'beta-topic', 'estm-tenant-inventory', 'test-topic', 'test-topic-2', 'zeta')
+$items = @('alpha-topic', 'beta-topic', 'demo-project-inventory', 'test-topic', 'test-topic-2', 'zeta')
 
 Write-Host 'Find-EccCliSelectionMatches' -ForegroundColor Cyan
 $r = @(Find-EccCliSelectionMatches -Items $items -Search '')
@@ -43,8 +43,8 @@ Assert-True 'substring topic -> 4' ($r.Count -eq 4) "got $($r.Count): $($r -join
 $r = @(Find-EccCliSelectionMatches -Items $items -Search 'TEST')
 Assert-True 'case-insensitive TEST -> 2' ($r.Count -eq 2) "got $($r.Count)"
 
-$r = @(Find-EccCliSelectionMatches -Items $items -Search 'tnv')
-Assert-True 'fuzzy tnv -> estm-tenant-inventory' ($r.Count -eq 1 -and $r[0] -eq 'estm-tenant-inventory') "got $($r -join ',')"
+$r = @(Find-EccCliSelectionMatches -Items $items -Search 'pnv')
+Assert-True 'fuzzy pnv -> demo-project-inventory' ($r.Count -eq 1 -and $r[0] -eq 'demo-project-inventory') "got $($r -join ',')"
 
 $r = @(Find-EccCliSelectionMatches -Items $items -Search 'zzzzz')
 Assert-True 'no match -> empty' ($r.Count -eq 0) "got $($r.Count)"

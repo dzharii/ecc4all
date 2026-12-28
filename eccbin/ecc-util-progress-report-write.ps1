@@ -27,7 +27,9 @@ Factual completed work, outputs, and verification rather than process narration.
 
 .PARAMETER Identifier
 Exact recovery identifiers such as a repository, issue or build ID, file path,
-artifact name, or GUID. May be supplied more than once.
+artifact name, GUID, or strongly desired optional session pointers
+(`session-log:<absolute-path>` and non-generic `session-name:<name>`). May be
+supplied more than once.
 
 .PARAMETER Decision
 Durable choice and its rationale. Omit routine implementation mechanics.
@@ -102,7 +104,7 @@ param(
 
     [Alias('Identifiers')]
     [Parameter(
-        HelpMessage = 'Exact repository, issue, build, path, artifact, or GUID recovery identifier.'
+        HelpMessage = 'Exact recovery identifier (repo, issue, path, GUID, or optional session-log:<path> / session-name:<name>).'
     )]
     [string[]] $Identifier,
 

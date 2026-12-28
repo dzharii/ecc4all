@@ -79,12 +79,23 @@ function Get-PlaywrightMcpEccConfiguration {
         New-EccDirectory $profileDirectory
     }
 
+    # Preserve an explicit process-level ECC_JAVASCRIPT_RUNTIME override when valid;
+    # otherwise fall back to ecc.javascript.runtime from ecc.user.settings.ps1.
+    $jsRuntime = [string] $settings['ecc.javascript.runtime']
+    if (-not (Test-EccStringBlank $env:ECC_JAVASCRIPT_RUNTIME)) {
+        $envRuntime = $env:ECC_JAVASCRIPT_RUNTIME.Trim().ToLowerInvariant()
+        if ($envRuntime -in @('auto', 'node', 'bun')) {
+            $jsRuntime = $envRuntime
+        }
+    }
+
     return @{
         enabled = $true
         supported = $true
         reason = 'configured'
         provider = $Provider
         packageVersion = Get-PlaywrightMcpDefaultVersion
+        jsRuntime = $jsRuntime
         browser = $browser
         profileMode = $profileMode
         profileDirectory = $profileDirectory
@@ -117,7 +128,18 @@ function Set-PlaywrightMcpEccEnvironment {
         [int] $OwnerProcessId
     )
 
+    $jsRuntime = if ($Configuration.ContainsKey('jsRuntime') -and -not (Test-EccStringBlank ([string] $Configuration.jsRuntime))) {
+        [string] $Configuration.jsRuntime
+    }
+    else {
+        'auto'
+    }
+
+    # Include ECC_JAVASCRIPT_RUNTIME in the managed environment so all coding agents
+    # receive the same runtime preference: Copilot inherits process env, Codex forwards
+    # it through env_vars, and Antigravity embeds it in .agents/plugins/ecc-playwright/mcp_config.json.
     $environment = @{
+        ECC_JAVASCRIPT_RUNTIME = $jsRuntime
         ECC_MCP_PLAYWRIGHT_MANAGED = 'true'
         ECC_MCP_PLAYWRIGHT_ROUTE = 'default'
         ECC_AGENT_SESSION_ID = $SessionId
@@ -155,7 +177,9 @@ function Get-PlaywrightMcpProviderLaunchArguments {
         [Parameter(Mandatory)]
         [hashtable] $Configuration,
 
-        [string] $SessionId = $env:ECC_AGENT_SESSION_ID
+        [string] $SessionId = $env:ECC_AGENT_SESSION_ID,
+
+        [string[]] $ManagedEnvironmentNames = @()
     )
 
     # Antigravity (agy) has no CLI flag for injecting MCP servers per launch.
@@ -198,14 +222,30 @@ function Get-PlaywrightMcpProviderLaunchArguments {
         return @('--additional-mcp-config', $json)
     }
 
+    # Codex filters the environment of stdio servers. Forward only the names
+    # generated for this launch and the browser's desktop and storage settings.
+    $forwardNames = $ManagedEnvironmentNames + @('PLAYWRIGHT_BROWSERS_PATH', 'ECC_SENSITIVE_STORAGE_ROOT')
+    if ($IsLinux) {
+        $forwardNames += @('DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME')
+    }
+    if ($IsWindows) {
+        $forwardNames += @('LOCALAPPDATA', 'OneDrive', 'OneDriveCommercial', 'OneDriveConsumer')
+    }
     $commandValue = $command | ConvertTo-Json -Compress
     $arguments = @()
     foreach ($name in @('ecc-playwright', 'ecc-playwright-private')) {
         if (-not $servers.ContainsKey($name)) { continue }
         $serverName = $name.Replace('-', '_')
+        $serverEnvNames = $forwardNames
+        if ($servers[$name].ContainsKey('env')) {
+            # Never inherit a normal profile or identity over a private override.
+            $serverEnvNames = @($forwardNames | Where-Object { -not $servers[$name].env.ContainsKey($_) })
+        }
+        $envVars = ConvertTo-Json -InputObject $serverEnvNames -Compress
         $arguments += @(
             '-c', "mcp_servers.$serverName.command=$commandValue",
-            '-c', "mcp_servers.$serverName.args=[]"
+            '-c', "mcp_servers.$serverName.args=[]",
+            '-c', "mcp_servers.$serverName.env_vars=$envVars"
         )
         if ($servers[$name].ContainsKey('env')) {
             foreach ($entry in $servers[$name].env.GetEnumerator()) {
@@ -383,6 +423,7 @@ function Initialize-PlaywrightMcpEccLaunch {
         Provider = $Provider
         Configuration = $configuration
         SessionId = $sessionId
+        ManagedEnvironmentNames = @($environment.Keys | Sort-Object)
     }
     $arguments = Get-PlaywrightMcpProviderLaunchArguments @argumentParameters
     return @{

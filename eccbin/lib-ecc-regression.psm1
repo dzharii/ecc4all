@@ -180,27 +180,13 @@ function Invoke-EccRegressionScriptSuite {
         [int] $TimeoutSeconds = 300
     )
 
-    $command = @'
-& $env:ECC_REGRESSION_SCRIPT_PATH
-exit $LASTEXITCODE
-'@
-    $encoded = [Convert]::ToBase64String(
-        [System.Text.Encoding]::Unicode.GetBytes($command)
-    )
-    $oldPath = $env:ECC_REGRESSION_SCRIPT_PATH
-    $env:ECC_REGRESSION_SCRIPT_PATH = $Suite.Path
-    try {
-        $arguments = @{
-            FilePath = (Get-Process -Id $PID).Path
-            ArgumentList = @('-NoLogo', '-NoProfile', '-OutputFormat', 'Text', '-EncodedCommand', $encoded)
-            TimeoutSeconds = $TimeoutSeconds
-            SuiteName = $Suite.Name
-        }
-        Invoke-EccRegressionProcessWithTimeout @arguments
+    $arguments = @{
+        FilePath = (Get-Process -Id $PID).Path
+        ArgumentList = @('-NoLogo', '-NoProfile', '-OutputFormat', 'Text', '-File', $Suite.Path)
+        TimeoutSeconds = $TimeoutSeconds
+        SuiteName = $Suite.Name
     }
-    finally {
-        $env:ECC_REGRESSION_SCRIPT_PATH = $oldPath
-    }
+    Invoke-EccRegressionProcessWithTimeout @arguments
 }
 
 function Invoke-EccRegressionTests {

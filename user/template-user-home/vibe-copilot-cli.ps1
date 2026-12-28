@@ -1,6 +1,11 @@
 #!/usr/bin/env pwsh
 #requires -Version 7.0
 
+param(
+    # Open Copilot CLI's interactive session picker (--resume) instead of starting a new session.
+    [switch] $Resume
+)
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -18,6 +23,9 @@ Before acting on the next user request, run ecc-sys-user-whoami.ps1 and review
 its output. Read and follow every applicable AGENTS.md it identifies, including
 the ECC repository root and the launch-context parent-to-child instruction chain,
 before doing the requested work.
+Also discover and remember the current session log/transcript file path (e.g., JSONL)
+from runtime context, environment, or local agent storage to include in progress reports
+(strongly desired, optional; continue normally if unavailable).
 Write a progress report (use skill) after completing each meaningful milestone,
 summarizing (detailed, with identifiers) what was accomplished,
 relevant context, key decisions, discoveries, modified files, and remaining tasks.
@@ -109,9 +117,20 @@ try {
         }
     }
 
-    # --yolo bypasses command approvals and sandboxing.
-    $agentArguments = @('--yolo') + @($modelPlan.Arguments) + @($playwrightLaunch.arguments) +
-        @('--interactive', $initialPrompt)
+    # Resume mode (-Resume):
+    # - Passes --resume (without a session ID) to open Copilot CLI's interactive session picker.
+    # - Omits --interactive and $initialPrompt so the resumed session does not receive new-session startup instructions.
+    $agentArguments = @()
+    $agentArguments += '--yolo'                       # Bypass command approvals and sandboxing.
+    $agentArguments += @($modelPlan.Arguments)        # Optional pinned model flags from $PreferredAgentModel.
+    $agentArguments += @($playwrightLaunch.arguments) # Optional Playwright MCP server flags when enabled.
+    if ($Resume) {
+        $agentArguments += '--resume'                 # Open the interactive session picker to resume a prior session.
+    }
+    else {
+        $agentArguments += '--interactive'            # Start an interactive session with the initial prompt below.
+        $agentArguments += $initialPrompt             # Startup instructions sent at the start of a new session.
+    }
 
     Write-VibeLog "Launching '$($agentCommand.Source)' with $($agentArguments.Count) argument(s)." INFO
     & $agentCommand @agentArguments

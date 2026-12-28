@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inside ECC · An illustrated tour</title>
+  <meta name="description" content="Follow four small journeys through an ECC workspace. See how a saved note, a skill, a launcher and a shared topic help you work.">
+  <link rel="icon" href="assets/terminal.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="office.css">
+  <script src="office-couriers.js" defer></script>
+  <script src="office.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast wrap">
+    <a class="brand" href="index.html"><img src="assets/terminal.svg" width="46" height="38" alt="">ECC</a>
+    <nav aria-label="Main">
+      <a href="how-it-works.html">How it works</a>
+      <a href="get-started.html">Get started</a>
+    </nav>
+  </header>
+  <main id="main" class="wrap tour">
+    <div class="invitation">
+      <p class="eyebrow">Inside the workspace</p>
+      <h1>What can I do with ECC?</h1>
+      <p class="lead">ECC keeps your tools and instructions in a personal PowerShell workspace. Pick a task.</p>
+      <div class="choices" role="group" aria-label="Choose a task" hidden>
+        <button data-story="resume" aria-pressed="true" type="button">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5q0-2 3-1l18 11q2 1-.4 2.2L9 28q-3 2-3-1zM8 8l.5 16"/></svg>
+          <span>Resume a task</span>
+        </button>
+        <button data-story="reuse" aria-pressed="false" type="button">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M21 5 6 4Q3 4 4 9l.5 17q0 2 4 2l17-1q2 0 2-3l-.5-10M10 14l6 6L29 3M14 20l2 2 8-11"/></svg>
+          <span>Reuse a check</span>
+        </button>
+        <button data-story="switch" aria-pressed="false" type="button">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 15C3 6 14 6 14 14S3 22 3 15ZM18 10c0-8 10-8 10 0s-10 7-10 0ZM1 28q1-8 8-8t9 8zM16 19q10-9 15 5H20"/></svg>
+          <span>Switch agents</span>
+        </button>
+        <button data-story="team" aria-pressed="false" type="button">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 28q-2-2 1-5L18 11Q16 2 26 3l-5 5 3 3 5-5q2 9-8 9L8 29q-3 2-5-1ZM14 13 7 5 3 4l2 5 7 6m8 3 9 8-3 3-9-9M6 26h.1"/></svg>
+          <span>Use team tools</span>
+        </button>
+      </div>
+    </div>
+
+    <figure class="room">
+      <img src="assets/office.webp" width="1122" height="1402" alt="An office with a laptop, a shelf of binders and an open journal.">
+      <svg id="scene" viewBox="0 0 400 500" aria-hidden="true" data-state="finished" data-story="resume">
+        <defs>
+          <marker id="arrow" viewBox="0 0 12 12" markerWidth="6" markerHeight="6" refX="10" refY="6" orient="auto-start-reverse">
+            <path d="M1 1 11 6 1 11 4 6Z" fill="#46423a"/>
+          </marker>
+        </defs>
+        <g class="map-type">
+          <text x="57" y="243" id="desk">Project</text>
+          <text x="344" y="238" id="shelf">Topics</text>
+          <text x="329" y="346" id="book">Journal</text>
+        </g>
+        <path id="trail" marker-end="url(#arrow)"/>
+        <g id="entry">
+          <path d="M-24-14l47-2 2 31-47 1Z"/>
+          <text y="6">10x</text>
+        </g>
+        <g id="scarf"></g>
+        <g id="pony"></g>
+        <g id="card">
+          <path d="M-23-14l45-1 1 29-46 1Z"/>
+          <path id="lines" d="M-17-6l3 3 5-6m-8 13 3 3 5-6M-4-5h19M-4 5h15"/>
+        </g>
+        <g id="ticket">
+          <rect x="-49" y="-16" width="98" height="29" rx="3"/>
+          <text y="4"></text>
+        </g>
+        <g id="rays"><path d="M-6-6l-9-5M0-10l-2-12M7-7l7-9"/></g>
+      </svg>
+    </figure>
+    <div class="reading" hidden>
+      <div class="player">
+        <h2 id="beat"></h2>
+        <div class="playback">
+          <button type="button" id="pause" aria-label="Pause animation" title="Pause">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+          </button>
+          <button type="button" id="replay" aria-label="Replay animation" title="Replay">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a9 9 0 1 1 1 8M3 3v6h6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="outcome" aria-live="polite" aria-atomic="true">
+        <p></p>
+        <a class="text-link"></a>
+      </div>
+    </div>
+    <section class="transcript">
+      <h2>Four ways to work</h2>
+      <p><a href="handoff.html#report">Resume a task</a> by looking up Friday’s report and checking the test in today’s code.</p>
+      <p><a href="how-it-works.html#skills">Reuse a check</a> by saving a review question in a personal skill.</p>
+      <p><a href="how-it-works.html#launchers">Switch agents</a> and give another installed tool access to the same skills.</p>
+      <p><a href="how-it-works.html#topics">Use team tools</a> by joining a topic that includes shared skills.</p>
+    </section>
+  </main>
+  <footer class="wrap"><span>ECC &nbsp; / &nbsp; Environment &amp; Command Center</span><a href="index.html">Back to the story ↑</a></footer>
+</body>
+</html>

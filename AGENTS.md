@@ -25,7 +25,7 @@ fulfill it without requiring additional authorization.
 - Run data/schema/migration experiments only against a fresh disposable
   directory outside real user data and cloud-synced roots.
 - Add focused tests for changed behavior and safe failure cases.
-- Do not claim success when tests or release gates have not passed.
+- Do not claim success when tests have not passed.
 
 ## Public repository rules
 
@@ -42,4 +42,4 @@ fulfill it without requiring additional authorization.
 ## When in doubt
 
 Stop on ambiguity that could expose private content, alter Git history,
-weaken a safety boundary, choose a license, or publish the repository.
+or weaken a safety boundary.
