@@ -511,10 +511,13 @@ Describe 'Playwright MCP pool lifecycle' {
     }
 
     It 'reacquires a fresh lease on the next browser call after idle reclamation' {
-        $node = Get-Command node -ErrorAction SilentlyContinue
+        Import-Module (Join-Path $componentRoot 'PlaywrightMcpLauncher.psm1') -Force
+        Import-Module (Join-Path $componentRoot '../../eccbin/lib-ecc-std.psm1') -Force -Global
+        $jsRuntime = $null
+        try { $jsRuntime = Resolve-PlaywrightMcpJsRuntime } catch { }
         $pwsh = Get-Command pwsh -ErrorAction SilentlyContinue
-        if ($null -eq $node -or $null -eq $pwsh) {
-            Set-ItResult -Skipped -Because 'Node.js and PowerShell are required.'
+        if ($null -eq $jsRuntime -or $null -eq $pwsh) {
+            Set-ItResult -Skipped -Because 'Node.js 20+ or Bun 1.4+ and PowerShell are required.'
             return
         }
 
@@ -653,7 +656,7 @@ main().catch(error => {
 '@ | Set-Content -LiteralPath $driver -Encoding utf8
 
         $runtime = Join-Path $TestDrive 'supervisor-runtime'
-        $output = & $node.Source $driver $componentRoot $runtime $fakeMcp $pwsh.Source 2>&1 |
+        $output = & $jsRuntime.ExecutablePath $driver $componentRoot $runtime $fakeMcp $pwsh.Source 2>&1 |
             Out-String
         $LASTEXITCODE | Should -Be 0
         $result = $output.Trim().Split("`n") |

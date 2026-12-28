@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Friday to Monday · ECC</title>
+  <meta name="description" content="A worked example of an ECC journal handoff, with two prompts to try in your own project.">
+  <link rel="icon" href="assets/terminal.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="copy.js"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast wrap">
+    <a href="index.html" class="brand"><img src="assets/terminal.svg" width="46" height="38" alt="">ECC</a>
+    <nav aria-label="Main">
+      <a href="how-it-works.html">How it works</a>
+      <a href="get-started.html">Get started</a>
+      <a href="index.html#updates">Updates</a>
+    </nav>
+  </header>
+  <main id="main" class="wrap guide">
+    <header class="guide-intro">
+      <div>
+        <p class="eyebrow">The handoff</p>
+        <h1>Friday’s bug.<br>Monday’s fresh start.</h1>
+        <p class="lead">You have one failing test and ten minutes left in the week. What would you want a fresh session to know on Monday morning?</p>
+      </div>
+      <figure><img src="assets/journal.webp" width="1008" height="672" alt="Two couriers mark their progress and the next step in a notebook."></figure>
+    </header>
+
+    <section class="chapter" id="report">
+      <h2>Leave a useful clue</h2>
+      <p>“I worked on search” is true. It was true last Friday, too. What will you remember well enough to look up?</p>
+      <p>On Friday, you fixed the default result count. One test still fails. Ask your agent to use the progress report skill and include the test file and the exact input as identifiers. The short version might read like this.</p>
+      <div class="note">
+        <h3>Search result limits</h3>
+        <dl>
+          <dt>Identifiers</dt><dd><code>tests/search.test.js</code>, <code>limit=10x</code></dd>
+          <dt>Changed</dt><dd><code>src/routes/search.js</code> now defaults to 25 results when the limit is missing.</dd>
+          <dt>Tested</dt><dd>Seven tests passed. One failed. The server returned HTTP 200 for <code>limit=10x</code>.</dd>
+          <dt>Tried</dt><dd><code>parseInt("10x", 10)</code> returns 10. It ignores the final letter.</dd>
+          <dt>Next</dt><dd>Validate the entire input as a positive integer. Rerun the failing test and expect HTTP 400.</dd>
+        </dl>
+      </div>
+      <p>The filename gets you back to the right entry. The line about <code>parseInt</code> saves you from spending Monday morning trying Friday’s fix again.</p>
+    </section>
+
+    <section class="chapter">
+      <h2>Check what’s true today</h2>
+      <p>On Monday, you remember the stray <code>x</code>. Start a fresh session with your usual agent. Ask it to use the recall skill to look up <code>limit=10x</code> in the journal. The report points to <code>tests/search.test.js</code>. Have the agent check the current code and rerun that test before editing anything. Someone may already have fixed it.</p>
+      <p>All that crossed from Friday to Monday was a Markdown entry. You can read it yourself. You can even start with Codex on Friday and continue with Copilot on Monday if both can read the same journal. Each keeps its own conversation.</p>
+    </section>
+
+    <section class="chapter" id="exercise">
+      <h2>Try it on your own work</h2>
+      <p>Use a small task you’ve actually worked on. Both sessions need access to the project and the same journal folder. If you’re new to ECC, <a href="get-started.html#permissions">check the agent permissions</a> before you begin.</p>
+      <details>
+        <summary>Where does ECC save reports?</summary>
+        <p>Look for <code>progress-reports/</code> under the journal root shown at startup. The default root is <code>~/.ecc/journals</code>. Set <code>ecc.journal.root</code> in your personal <code>ecc.user.settings.ps1</code> to choose another folder. An existing <code>ECC_JOURNAL_ROOT</code> environment variable takes precedence. Open a new ECC session after changing the setting.</p>
+        <p>For separate machines, choose a folder you already sync. A reference to a file on one computer may not work on another. Keep secrets and private chat content out of reports.</p>
+      </details>
+      <h3>At the end of the first session</h3>
+      <p>Pick a label you’ll remember. The prompts below use <code>handoff-01</code>. Change it in both if you’ve used it before.</p>
+      <div class="prompt"><p>Use the ECC progress report skill to save a report with the identifier handoff-01. Include the file we worked on, what we tried, what we verified, and one unfinished step. Leave out secrets and chat text.</p></div>
+      <h3>In a fresh session</h3>
+      <p>Tell the agent where to find the project. Then ask it to look up the label.</p>
+      <div class="prompt"><p>Use the ECC recall skill to find handoff-01. Check the referenced file against the report. Tell me what still holds, what has changed, and what you would do next. If there’s no matching report, say so. Leave the project files unchanged.</p></div>
+      <p><strong>Check the answer.</strong> Can you find the same file and confirm the proposed next step? If the agent can’t find the entry, compare the journal roots in both sessions and check the label.</p>
+      <a class="text-link" href="how-it-works.html">Explore the rest of the workspace <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+  <footer class="wrap"><span>ECC &nbsp; / &nbsp; Environment &amp; Command Center</span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

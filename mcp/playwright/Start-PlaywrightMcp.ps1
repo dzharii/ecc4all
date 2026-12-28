@@ -16,10 +16,11 @@ if ($installed.Version -ne $settings.PackageVersion) {
 }
 $cli = Get-PlaywrightMcpCliPath
 $serverArgs = @($settings.Arguments)
-$node = Find-EccCommand -Name node -Application
-if ($null -eq $node) {
-    throw "Required command 'node' was not found."
-}
+# Resolve Node.js or Bun from ECC_JAVASCRIPT_RUNTIME (default 'auto'). Because
+# playwright-mcp-supervisor.js spawns @playwright/mcp/cli.js via process.execPath,
+# launching the supervisor with the resolved runtime executes both processes under
+# Node.js or Bun without reinstalling .mcp/.
+$jsRuntime = Resolve-PlaywrightMcpJsRuntime
 
 $repositoryRoot = Get-EccParentPath $PSScriptRoot -Levels 2
 $runtimeParameters = @{
@@ -199,7 +200,7 @@ foreach ($entry in $supervisorEnvironment.GetEnumerator()) {
 
 $supervisor = Join-EccPath $PSScriptRoot 'tools' 'playwright-mcp-supervisor.js'
 try {
-    & $node.Source $supervisor
+    & $jsRuntime.ExecutablePath $supervisor
 }
 finally {
     Remove-EccPathIfExists $sessionOutput -Recurse

@@ -47,11 +47,14 @@ try {
     $env:PATH = $sandbox
     try {
         Assert-Refused 'missing Node' { Test-PlaywrightMcpNode } 'Node.js was not found*'
+        Assert-Refused 'unsupported JS runtime' { Resolve-PlaywrightMcpJsRuntime -Preference 'deno' } 'Unsupported JavaScript runtime preference*'
     }
     finally { $env:PATH = $oldPath }
-    $env:npm_config_registry = 'https://registry.npmjs.org/'
-    $feed = Test-PlaywrightMcpNpmFeed
-    Assert-True 'public registry is reported' ($feed.Configured -and $feed.Registry -eq $env:npm_config_registry)
+    if (Get-Command npm -ErrorAction SilentlyContinue) {
+        $env:npm_config_registry = 'https://registry.npmjs.org/'
+        $feed = Test-PlaywrightMcpNpmFeed
+        Assert-True 'public registry is reported' ($feed.Configured -and $feed.Registry -eq $env:npm_config_registry)
+    }
 
     $pkgDir = Join-EccPath $sandbox 'node_modules' '@playwright' 'mcp'
     New-EccDirectory $pkgDir
@@ -85,7 +88,15 @@ try {
     Set-Content -LiteralPath $fakeEdge -Value 'fixture'
     Assert-True 'installed Edge is reused' ((Install-PlaywrightMcpEdge -InstallIfMissing).Path -eq $fakeEdge)
 
-    if (Get-Command node, npm, npx -ErrorAction SilentlyContinue | Measure-Object | Where-Object Count -eq 3) {
+    $hasJsRuntime = $false
+    try {
+        [void](Resolve-PlaywrightMcpJsRuntime)
+        $hasJsRuntime = $true
+    }
+    catch {
+        $hasJsRuntime = $false
+    }
+    if ($hasJsRuntime) {
         $settingsPath = Join-EccPath $sandbox 'launcher.json'
         [void](Get-PlaywrightMcpArg -ExecutablePath $fakeEdge)
         $settings = Read-EccJsonFile $settingsPath

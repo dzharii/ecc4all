@@ -165,6 +165,6 @@ untracked, and ignored repository state did not change. It fails without
 installing or downloading dependencies.
 
 Use disposable paths for every test that writes files. Never point a test at a
-real user profile, cloud-synced journal, browser profile, mailbox, or production
+real user profile, cloud-synced journal, browser profile, or production
 data.
 

@@ -42,6 +42,8 @@ Keys use dotted categories. The initial schema is:
   ecc.mcp.playwright.pool.idle-timeout-seconds
   ecc.mcp.playwright.pool.acquire-timeout-seconds
   ecc.mcp.playwright.runtime.root
+  ecc.javascript.runtime
+  ecc.javascript.npm.registry
   ecc.journal.root
 #>
 
@@ -227,6 +229,30 @@ $EccSettingDefinitions = @{
         Description = 'Shared per-user runtime state root. Auto uses LOCALAPPDATA, XDG_STATE_HOME, or ~/.ecc and must stay outside the repository.'
     }
 
+    # JavaScript runtime
+    # Allows switching ECC JavaScript tooling (such as Playwright MCP) to Bun when Node.js
+    # is disabled on managed workstations (for example via AppLocker or Windows Defender
+    # Application Control during a Node.js security incident).
+    'ecc.javascript.runtime' = @{
+        TypeName = 'System.String'
+        Default = 'auto'
+        AllowedValues = @('auto', 'node', 'bun')
+        Description = 'Preferred JavaScript runtime for ECC tooling such as Playwright MCP. Auto uses Node.js 20+ when runnable and falls back to Bun 1.4+.'
+    }
+
+    # Global npm registry
+    # In organizational or closed environments, JavaScript packages should come from a single
+    # trusted registry or corporate proxy rather than mixing multiple feeds. When configured
+    # (and npm_config_registry is not already set externally), ECC exports this value once at
+    # startup via the standard npm_config_registry environment variable, which both npm and Bun
+    # consume natively without per-tool registry plumbing.
+    'ecc.javascript.npm.registry' = @{
+        TypeName = 'System.String'
+        Default = ''
+        AllowedValues = $null
+        Description = 'Optional default npm registry URL (for example an organizational proxy). When set and npm_config_registry is unset, ECC exports it as npm_config_registry at startup for both npm and Bun.'
+    }
+
     # Journal
     'ecc.journal.root' = @{
         TypeName = 'System.String'
@@ -336,6 +362,16 @@ function Assert-EccSettingRelationships {
     }
     if ($suspect -ge $abandonment) {
         throw 'ECC setting ecc.mcp.playwright.pool.suspect-after-seconds must be less than ecc.mcp.playwright.pool.abandonment-check-after-seconds.'
+    }
+
+    $npmRegistry = [string] $Settings['ecc.javascript.npm.registry']
+    if (-not (Test-EccStringBlank $npmRegistry)) {
+        $trimmedRegistry = $npmRegistry.Trim()
+        $parsedUri = $null
+        if (-not [Uri]::TryCreate($trimmedRegistry, [UriKind]::Absolute, [ref] $parsedUri) -or
+            $parsedUri.Scheme -notin @('http', 'https')) {
+            throw "ECC setting 'ecc.javascript.npm.registry' must be an absolute http:// or https:// URL; received '$npmRegistry'."
+        }
     }
 }
 

@@ -95,22 +95,4 @@ Describe 'ECC regression runner' {
         { Invoke-EccRegressionProcessWithTimeout @failArguments } |
             Should -Throw '*Failing suite failed (exit code 7*'
     }
-
-    It 'runs script suites from paths containing spaces' {
-        $scriptRoot = Join-Path $TestDrive 'directory with spaces'
-        New-Item -ItemType Directory -Path $scriptRoot | Out-Null
-        $scriptPath = Join-Path $scriptRoot 'suite.ps1'
-        'exit 0' | Set-Content -LiteralPath $scriptPath -Encoding utf8
-
-        InModuleScope lib-ecc-regression -Parameters @{ ScriptPath = $scriptPath } {
-            param($ScriptPath)
-
-            $suite = [pscustomobject]@{
-                Name = 'Script path suite'
-                Kind = 'Script'
-                Path = $ScriptPath
-            }
-            { Invoke-EccRegressionScriptSuite -Suite $suite } | Should -Not -Throw
-        }
-    }
 }

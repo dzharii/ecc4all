@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ECC — Environment &amp; Command Center</title>
+  <meta name="description" content="ECC is a personal PowerShell workspace in a Git checkout. Take your scripts and coding agent skills from project to project on Windows and Linux.">
+  <link rel="icon" href="assets/terminal.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast wrap">
+    <a href="#top" class="brand"><img src="assets/terminal.svg" width="46" height="38" alt="">ECC</a>
+    <nav aria-label="Main">
+      <a href="how-it-works.html">How it works</a>
+      <a href="get-started.html">Get started</a>
+      <a href="#updates">Updates</a>
+    </nav>
+  </header>
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="headline">
+      <div>
+        <p class="eyebrow">Environment &amp; Command Center</p>
+        <h1 id="headline">A workspace<br>of <span class="marked">your own.<svg viewBox="0 0 260 17" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13Q99 -1 254 7Q161 3 25 14M29 14Q152 3 258 10M15 10Q121 -2 219 5"/></svg></span></h1>
+        <p class="lead">ECC opens a personal PowerShell workspace from a Git checkout. Bring your scripts and instructions to every project, with the coding agents you already use on Windows or Linux.</p>
+        <div class="actions">
+          <a class="button" href="get-started.html">Get started <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="office.html">Explore the office <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <figure class="hero-art">
+        <img src="assets/handoff.webp" width="1344" height="896" alt="Two small couriers pass a notebook to each other in front of an open laptop.">
+      </figure>
+    </section>
+
+    <section class="chapter flow" id="workspace" aria-labelledby="repeat">
+      <figure class="notebook">
+        <img src="assets/workspace.webp" width="1008" height="672" alt="Two couriers file a set of instructions beside a wrench and a pencil." loading="lazy">
+        <figcaption>One folder I take from project to project</figcaption>
+      </figure>
+      <p class="eyebrow">Why I built ECC</p>
+      <h2 id="repeat">Whose rule is it?</h2>
+      <p>I’m grateful to the person who wrote down how to run the search tests. I’m less sure the whole team needs to know how much of a plan I want from my coding agent.</p>
+      <p>A tip for last year’s model can outlive the model. My own advice ages too. I wanted one place to revise it without opening a pull request in every project where I work.</p>
+      <p>Now I run <code>ecc</code> from a project and land in a folder of my own. I can run my scripts here or type <code>vibe</code> to start an agent I’ve installed. The launcher asks it to read my instructions and the rules of the project I came from. I tell it which folders to work in.</p>
+    </section>
+
+    <section class="chapter" id="example" aria-labelledby="letter">
+      <p class="eyebrow">A small example</p>
+      <h2 id="letter">The letter after the ten</h2>
+      <p>Say I ask a search service for <code>10x</code> results. It sends back ten. The service was supposed to reject that request, but the code stopped reading at the <code>x</code>.</p>
+      <p>The test for that bug belongs in the project. What I want to take with me is the habit of trying a stray letter wherever a number is expected, then checking what that particular service promises to do.</p>
+      <p>I write that down as a <strong>skill</strong>, a short set of instructions for the agent. I keep one copy in Git. Each ECC launcher makes it available the way its agent expects, whether I use Codex, Copilot CLI or Antigravity.</p>
+      <a class="text-link" href="how-it-works.html">Follow the bug through the workspace <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="chapter flow" id="no-hooks" aria-labelledby="hooks-title">
+      <figure class="notebook">
+        <img src="assets/no-hooks.webp" width="1008" height="672" alt="A solemn clerk in a pin-studded cap offers two hooks on chains. A courier holds up a palm and keeps a sheet of paper." loading="lazy">
+        <figcaption>“We have such scripts to show you.”</figcaption>
+      </figure>
+      <p class="eyebrow">Keeping it simple</p>
+      <h2 id="hooks-title">No hooks, thanks.</h2>
+      <p>“Which folders under this one are Git repositories?” Often that’s all I need to ask. The agent can look for itself.</p>
+      <p>For a standing request, I write one line in <code>AGENTS.md</code>. <em>Leave the changes uncommitted until I ask.</em></p>
+      <p>The opening prompt tells the agent to read that file. A skill spells out how I review a change. A small PowerShell script runs the checks. I can change any one of those pieces on its own.</p>
+      <p>ECC works without installing Git or agent hooks in my projects. You can add your own. I keep sessions short because agents can lose track of instructions in a long conversation. When a rule has to hold, I use a check that can block the change.</p>
+    </section>
+
+    <section class="chapter philosophy" id="yolo" aria-labelledby="approach">
+      <p class="eyebrow">How I work</p>
+      <h2 id="approach">YOLO by default</h2>
+      <p>I like to give the agent the failing example and room to investigate. It can try a fix, run the tests and try again. When I sit down to review the change, I want to see what happened to <code>10x</code> and whether <code>10</code> still works.</p>
+      <p>That’s why the supplied launchers skip routine approvals. They give agents broad access to files and commands. You can <a href="get-started.html#explore">try ECC in the shell</a> without starting an agent, or edit your launcher to keep your usual approvals.</p>
+      <a class="text-link" href="get-started.html#permissions">See what each launcher allows <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="chapter flow" id="how" aria-labelledby="handoff">
+      <figure class="tools">
+        <img src="assets/journal.webp" width="1008" height="672" alt="The couriers mark the next stop in an open notebook." loading="lazy">
+        <figcaption>One clue is enough to find the page</figcaption>
+      </figure>
+      <p class="eyebrow">The handoff</p>
+      <h2 id="handoff">A note for Monday</h2>
+      <p>It’s Friday. Seven tests pass. The eighth still fails. I ask the agent to leave a short Markdown report in the ECC journal with the test file, the input <code>limit=10x</code> and the fix that didn’t work.</p>
+      <p>On Monday I remember the input, but I couldn’t tell you the name of the test. I ask a fresh session to look up <code>limit=10x</code> in the journal. There’s the filename, ready to run against today’s code.</p>
+      <a class="text-link" href="handoff.html">Read Friday’s note and try it yourself <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="chapter updates" id="updates" aria-labelledby="latest">
+      <p class="eyebrow">Updates</p>
+      <h2 id="latest">Workspace notes</h2>
+      <article id="skill-order">
+        <time datetime="2026-12-27">27 December 2026</time>
+        <h3>Which skill does your agent see?</h3>
+        <p>Say you’ve added your own version of a shared review checklist. When two skill folders have the same name, ECC looks in your personal folder first, then your joined topics, then the shared collection. That lets you change your own checklist without changing anyone else’s.</p>
+      </article>
+    </section>
+  </main>
+  <footer class="wrap"><span>ECC &nbsp; / &nbsp; Environment &amp; Command Center</span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

@@ -627,10 +627,8 @@ Shared behavior should remain portable where practical, while platform-specific 
 | `.agents/skills/`              | Managed agent skill-discovery projections at applicable locations, rather than canonical authoring locations. |
 | `docs/`                        | Architecture documentation and integration contracts.                                                         |
 | `mcp/`                         | Optional MCP integrations outside core initialization.                                                        |
-| `topic-spec.md`                 | Behavioral requirements for topic creation, membership, selection, and user discovery.                         |
 | `eccbin.md`                    | High-level command and module reference.                                                                      |
 | `AGENTS.md`                    | Repository-wide instructions for agents and contributors.                                                     |
-| `SECURITY.md`                  | Repository security guidance and requirements.                                                                |
 | `README.md`                    | User-facing installation and launch guide.                                                                    |
 
 The repository structure should remain straightforward and understandable.
@@ -674,7 +672,7 @@ The following requirements govern work involving ECC and its resources. They inc
 - Never conduct experiments against real user profiles, production data, personal journals, or cloud-synchronized user data.
 - Keep generated runtime packages, browser profiles, screenshots, journals, and other generated state outside tracked source control.
 - Record provenance, licensing information, and required notices for adopted third-party material.
-- Stop when ambiguity could expose private information, alter Git history, weaken a trust boundary, determine licensing without authorization, or publish repository content.
+- Stop when ambiguity could expose private information, alter Git history, or weaken a trust boundary.
 
 A user can authorize changes to their own personal environment. The default protection of personal files is intended to prevent unintended agent modifications, not to restrict the user's ownership of those files.
 
@@ -725,7 +723,7 @@ Invoke-Pester -Path ./eccbin/tests -CI -Output Detailed
 
 Tests that create or modify state must use disposable profiles, temporary directories, and sandbox paths.
 
-Tests must not operate against actual personal workspaces, real browser profiles, mail stores, cloud-synchronized data, personal journals, production data, or other real user resources.
+Tests must not operate against actual personal workspaces, real browser profiles, cloud-synchronized data, personal journals, production data, or other real user resources.
 
 The Playwright integration includes additional static, failure-injection, and health-only verification.
 

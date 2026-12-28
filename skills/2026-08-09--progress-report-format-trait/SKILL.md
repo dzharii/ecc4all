@@ -24,6 +24,9 @@ Tasks and workflows that write or recall local ECC progress reports.
 - Append entries through `ecc-util-progress-report-write.ps1`.
 - Never overwrite, truncate, compact, move, rename, or repair a journal.
 - Keep private data, secrets, raw conversations, and customer content out.
+- Progress reports may be shared across multiple machines; a recorded local
+  session log path from another machine may not exist or be accessible on the
+  current machine, and its absence is never a blocker.
 
 ## Entry fields
 
@@ -40,6 +43,15 @@ Use:
 - optional materially useful `Reference-Resources`
 
 Write facts sufficient to resume the work without repeating the conversation.
+
+In `Identifiers`, strongly prefer including the current agent session log or
+transcript file path (e.g., JSONL) as `session-log:<absolute-path>` whenever it
+is discoverable, and `session-name:<name>` only when the session has a
+meaningful, non-generic name (omit generic labels such as `New chat` or
+`Untitled`). Recording the local file path as a recovery pointer is allowed and
+does not violate the no-raw-conversations rule. Both session identifiers are
+optional: if the session log path cannot be discovered, omit it and write the
+report normally.
 
 When a non-obvious attempted fix or investigation is worth preserving, record
 it in the optional `Failed-Approaches` section after `Decisions` and before

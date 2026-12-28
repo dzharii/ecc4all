@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works · ECC</title>
+  <meta name="description" content="Follow one search bug from a project test to a reusable review skill and a journal entry. See how ECC shares skills across projects and agents.">
+  <link rel="icon" href="assets/terminal.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast wrap">
+    <a href="index.html" class="brand"><img src="assets/terminal.svg" width="46" height="38" alt="">ECC</a>
+    <nav aria-label="Main">
+      <a aria-current="page" href="how-it-works.html">How it works</a>
+      <a href="get-started.html">Get started</a>
+      <a href="index.html#updates">Updates</a>
+    </nav>
+  </header>
+  <main id="main" class="wrap guide">
+    <header class="guide-intro">
+      <div>
+        <p class="eyebrow">How it works</p>
+        <h1>One bug,<br>three places</h1>
+        <p class="lead">Your search API accepts <code>limit=10x</code> and quietly returns ten results. By Friday afternoon you have a failing test, a new idea for code reviews and a note for Monday. Where does each one go?</p>
+      </div>
+      <figure><img src="assets/workspace.webp" width="1008" height="672" alt="The couriers organize sheets of instructions and tools in a file folder."></figure>
+    </header>
+
+    <section class="chapter" id="project">
+      <h2>The test stays with the project</h2>
+      <p>The API promises to reject malformed limits. Add a test that sends <code>limit=10x</code> and expects an HTTP 400 response. Anyone changing search will need that test. In this example, they can run it from the project root with Node.</p>
+      <pre><code>node --test tests/search.test.js</code></pre>
+      <p>That line belongs in the project’s README or <code>AGENTS.md</code>, where colleagues and agents find it. ECC leaves it there.</p>
+      <p>Once <a href="get-started.html#path"><code>ecc</code> is on your PATH</a>, run it from the project folder. The shell opens in your personal folder and remembers where you started. When you launch an agent, it can find the project’s instructions. Tell it which project to work on.</p>
+      <details>
+        <summary>Why start in a folder of your own?</summary>
+        <p>A project’s test command might stay the same for years while you change how you ask an agent to review code. Keep those preferences in your own <code>AGENTS.md</code>. The project’s requirements and safety rules still apply.</p>
+        <p>If the fix touches the API, a client library and the docs, name all three folders in the task. The launch folder only locates instructions. It neither confines the agent nor grants extra access.</p>
+      </details>
+    </section>
+
+    <section class="chapter" id="skills">
+      <h2>Take the question with you</h2>
+      <p>Next week you might be reviewing a quantity field in a shopping cart. You’ll have no use for the search tests there. You might still want to ask what happens when someone types <code>10x</code>.</p>
+      <blockquote>When reviewing a numeric field, try a missing value, a negative number and a number with a letter at the end. Compare each result with the documented behavior. Show me any input that breaks the rules.</blockquote>
+      <p>That’s the heart of a personal skill. Ask your agent to use ECC’s skill creation guide to turn the note into a <code>SKILL.md</code> with a name and a description of when to use it. Review the draft and save it in its own dated folder under <code>skills/</code> in your profile.</p>
+      <details>
+        <summary>How does each agent find the same skill?</summary>
+        <p>Each launcher hands your skill folders to its CLI in that CLI’s own way. Copilot receives a list of folders. Codex receives links under <code>.agents/skills/</code>. Antigravity receives a generated <code>.agents/skills.json</code>. Edit the original. ECC rebuilds the links and lists at the next launch.</p>
+        <p>For an exact folder name, ECC looks first in your profile, then in topics you’ve joined, then in the shared collection.</p>
+      </details>
+      <details>
+        <summary>Can I replace a shared command?</summary>
+        <p>Yes. Your personal <code>eccbin/</code> comes before the shared one on the session PATH. Save a script with the same file name, such as <code>ecc-util-random-get-tag.ps1</code>, and the shell runs yours. <code>ecc-bin-ls</code> lists both copies in priority order.</p>
+      </details>
+    </section>
+
+    <section class="chapter" id="journal">
+      <h2>A report records this one failure</h2>
+      <p>Back at the search service, you’ve fixed the default for a missing limit. Seven tests pass. The eighth still fails because <code>parseInt("10x", 10)</code> happily returns ten.</p>
+      <p>Ask the agent to record that discovery in the journal with two identifiers, <code>limit=10x</code> and <code>tests/search.test.js</code>. Either one can lead a future session back to the report. You’ve saved it the trouble of trying the same fix twice.</p>
+      <a class="text-link" href="handoff.html">Read the report and try a handoff <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="chapter" id="topics">
+      <h2>What if the team wants the skill?</h2>
+      <p>Perhaps your colleagues start asking for the same checks. You can put a shared version in a topic alongside the team’s other review skills, instructions and scripts. Each person can join the topic and keep their own profile.</p>
+      <details>
+        <summary>What changes when I join?</summary>
+        <p>Run <code>ecc-sys-topic-join</code> and choose a topic in your checkout. Start a fresh agent session to pick up its skills. Run <code>ecc-sys-user-whoami</code> to find its instructions.</p>
+        <p>Joining lists the topic’s scripts in <code>ecc-bin-ls</code> without adding them to PATH. Run them by path or add their folder in your startup file. To leave, remove the topic’s row from your personal <code>ecc-topics.csv</code>, undo any PATH entry you added and start a fresh session.</p>
+      </details>
+    </section>
+
+    <section class="chapter" id="launchers">
+      <h2>The launchers are yours to edit</h2>
+      <p><code>vibe</code> runs <code>vibe.ps1</code>, which calls one launcher script in your personal folder. That script holds the starting prompt, an optional model choice, the permission flags and the way its CLI discovers skills. Read it like a shell profile and change what you disagree with.</p>
+      <details>
+        <summary>Can I add another CLI or more tools?</summary>
+        <p>Copy a launcher, adapt how the new tool receives a prompt and finds skills, and point <code>vibe.ps1</code> at it. Each CLI keeps its own conversation. ECC doesn’t transfer chats.</p>
+        <p>For a browser check, you could pair a script that takes a screenshot with a skill that explains what to inspect. ECC also supports an optional Playwright setup for controlling a browser. Install it separately and enable it in your settings.</p>
+        <p>ECC adds no Git or agent hooks to your projects. Its PowerShell startup file, <code>on-after-ecc-init.ps1</code>, lives in your folder.</p>
+      </details>
+    </section>
+
+    <section class="chapter">
+      <h2>Git carries the setup</h2>
+      <p>Your personal folder lives inside the ECC checkout. <code>git diff</code> shows exactly which instruction changed. Try a revised skill on a branch, compare it with the original and pull the version you keep onto another machine.</p>
+      <p>You decide what to commit and share. Install the tools you need on the other machine, keep credentials out of Git and arrange access to the journal separately.</p>
+      <a class="text-link" href="get-started.html">Open your first workspace <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+  <footer class="wrap"><span>ECC &nbsp; / &nbsp; Environment &amp; Command Center</span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

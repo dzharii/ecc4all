@@ -49,9 +49,11 @@ Describe 'Playwright MCP ECC splash integration' {
     }
 
     It 'validates blank-page runtime behavior without generated browser dependencies' {
-        $node = Get-Command node -ErrorAction SilentlyContinue
-        if ($null -eq $node) {
-            Set-ItResult -Skipped -Because 'Node.js is required for splash runtime verification.'
+        Import-Module (Join-Path $componentRoot 'PlaywrightMcpLauncher.psm1') -Force
+        $jsRuntime = $null
+        try { $jsRuntime = Resolve-PlaywrightMcpJsRuntime } catch { }
+        if ($null -eq $jsRuntime) {
+            Set-ItResult -Skipped -Because 'Node.js 20+ or Bun 1.4+ is required for splash runtime verification.'
             return
         }
 
@@ -101,7 +103,7 @@ assert.ok(script.includes(JSON.stringify(metadata)));
         )
         $driverText | Set-Content -LiteralPath $driver -Encoding utf8
 
-        $output = & $node.Source $driver 2>&1 | Out-String
+        $output = & $jsRuntime.ExecutablePath $driver 2>&1 | Out-String
         $LASTEXITCODE | Should -Be 0 -Because $output
     }
 
@@ -113,9 +115,11 @@ assert.ok(script.includes(JSON.stringify(metadata)));
             return
         }
 
-        $node = Get-Command node -ErrorAction SilentlyContinue
-        if ($null -eq $node) {
-            Set-ItResult -Skipped -Because 'Node.js is required for browser layout verification.'
+        Import-Module (Join-Path $componentRoot 'PlaywrightMcpLauncher.psm1') -Force
+        $jsRuntime = $null
+        try { $jsRuntime = Resolve-PlaywrightMcpJsRuntime } catch { }
+        if ($null -eq $jsRuntime) {
+            Set-ItResult -Skipped -Because 'Node.js 20+ or Bun 1.4+ is required for browser layout verification.'
             return
         }
         if (-not (Test-Path -LiteralPath $playwrightEntry -PathType Leaf)) {
@@ -129,7 +133,7 @@ chromium.launch({ headless: true })
   .then(browser => browser.close())
   .catch(() => { process.exitCode = 1; });
 '@
-        & $node.Source -e $browserProbe $playwrightEntry *> $null
+        & $jsRuntime.ExecutablePath -e $browserProbe $playwrightEntry *> $null
         if ($LASTEXITCODE -ne 0) {
             Set-ItResult -Skipped -Because 'The generated Playwright browser cannot run in this environment.'
             return
@@ -384,7 +388,7 @@ main().catch(error => {
 
         $result = $null
         try {
-            $output = & $node.Source $driver 2>&1 | Out-String
+            $output = & $jsRuntime.ExecutablePath $driver 2>&1 | Out-String
             $LASTEXITCODE | Should -Be 0 -Because $output
             $result = $output.Trim().Split("`n") | Select-Object -Last 1 | ConvertFrom-Json
             $result.screenshotPaths.Count | Should -Be 4

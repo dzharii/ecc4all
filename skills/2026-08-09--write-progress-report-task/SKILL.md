@@ -23,7 +23,11 @@ instructions opt in to write-after-task behavior.
 1. Identify one bounded completed, blocked, or paused work unit.
 2. Compose a factual summary with request, result, decisions, risks, and next
    step when work remains.
-3. Collect exact identifiers that aid recovery. Never invent them.
+3. Collect exact identifiers that aid recovery. Never invent them. Strongly
+   prefer including `session-log:<absolute-path>` for the current session's
+   log/transcript file when discoverable, and `session-name:<name>` only when
+   the session has a meaningful non-generic name. Both are optional—never block
+   or delay a progress report if the session log path cannot be found.
 4. Add a `Failed-Approaches` entry only when an attempted fix or investigation
    failed in a non-obvious way and remembering it will prevent future sessions
    from repeating the work. A plain one-line summary of what was tried and the

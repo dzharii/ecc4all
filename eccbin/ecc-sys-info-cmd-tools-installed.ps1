@@ -41,6 +41,7 @@ Import-Module -Name (Join-Path -Path $PSScriptRoot -ChildPath 'lib-ecc-std.psm1'
 $ToolChecks = [ordered]@{
     git    = { Get-EccCommandToolVersion -Command 'git'    -Arguments @('--version') }
     node   = { Get-EccCommandToolVersion -Command 'node'   -Arguments @('--version') }
+    bun    = { Get-EccCommandToolVersion -Command 'bun'    -Arguments @('--version') }
     pwsh   = {
         $result = Get-EccCommandToolVersion -Command 'pwsh' -Arguments @('--version')
         if ($result.Found) { $result.Detail = "$([Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture) build" }

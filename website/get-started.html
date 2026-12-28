@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get started · ECC</title>
+  <meta name="description" content="Open ECC on Linux or Windows, try your first command, and choose how your agent runs.">
+  <link rel="icon" href="assets/terminal.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast wrap">
+    <a href="index.html" class="brand"><img src="assets/terminal.svg" width="46" height="38" alt="">ECC</a>
+    <nav aria-label="Main">
+      <a href="how-it-works.html">How it works</a>
+      <a aria-current="page" href="get-started.html">Get started</a>
+      <a href="index.html#updates">Updates</a>
+    </nav>
+  </header>
+  <main id="main" class="wrap guide">
+    <header class="guide-intro">
+      <div>
+        <p class="eyebrow">Get started</p>
+        <h1>Open your first workspace</h1>
+        <p class="lead">See which skills your agent would get before you launch it. You can try the shell on its own and leave your usual terminal setup in place.</p>
+      </div>
+      <figure><img src="assets/steps.webp" width="900" height="600" alt="A courier climbs three keyboard keys to reach a small flag."></figure>
+    </header>
+
+    <section class="chapter" id="shell">
+      <h2>Start in the ECC checkout</h2>
+      <p>For this preview, you’ll need a copy of the ECC repository. If you don’t have one yet, you can <a href="how-it-works.html">follow the worked example</a> without installing anything.</p>
+      <p>Check that <a href="https://learn.microsoft.com/powershell/scripting/install/installing-powershell">PowerShell 7</a> and <a href="https://git-scm.com/downloads">Git</a> are on your PATH. Linux also needs Bash and coreutils.</p>
+      <p>From the top of the checkout, run the first command to check your tools. If the check passes, the second opens ECC in the current terminal.</p>
+      <div class="commands">
+        <div><h3>Linux</h3><pre><code>./check-software-requirements
+./ecc --here</code></pre></div>
+        <div><h3>Windows</h3><pre><code>.\check-software-requirements.cmd
+.\ecc.cmd --here</code></pre></div>
+      </div>
+      <p>On first launch, check the proposed path. Press <kbd>Enter</kbd> to create your personal folder or <kbd>N</kbd> to skip. If a Git remote is configured, the starter hook can run <code>git fetch</code> to check for updates.</p>
+      <p>You’re now in a separate PowerShell session inside <code>user/&lt;alias&gt;/</code>. ECC copies the starter files once. Type <code>exit</code> when you want to return to your previous shell. Your ECC folder and edits will be there next time.</p>
+      <details>
+        <summary>Do I need my own fork?</summary>
+        <p>You can use a local checkout without a fork. If you want the same setup on another machine, track the profile files you want to keep and share the commits through a repository you control. Check who can read it before pushing. Keep credentials out of Git.</p>
+        <p>The folder name defaults to your login. Set <code>ECC_USER_ALIAS</code> before startup to select a different profile, for instance if your login differs between machines. To adopt a newer starter file later, compare it with your copy and merge the changes you want.</p>
+      </details>
+      <details id="path">
+        <summary>How do I start ECC from another project?</summary>
+        <p>To put ECC on your user PATH, run <code>./add-ecc-to-user-path</code> on Linux or <code>.\add-ecc-to-user-path.cmd</code> on Windows from the root of the ECC checkout. Keep the checkout in place. On Linux the installer sets up Bash, including a launcher in <code>~/.local/bin</code>.</p>
+        <p>Open a fresh terminal in your project. Run <code>ecc --here</code> on Linux or <code>ecc.cmd --here</code> on Windows. Inside ECC, run <code>ecc-sys-user-whoami</code> and check that the launch directory points back to your project.</p>
+      </details>
+    </section>
+
+    <section class="chapter" id="explore">
+      <h2>Find the skill behind Friday’s note</h2>
+      <p>In the ECC shell, run these two commands. The first shows your profile and any topics you’ve joined. The second lists the Git-tracked skills that make up your setup.</p>
+      <pre><code>ecc-sys-user-whoami
+ecc-agent-skill-ls</code></pre>
+      <p>Look for <code>write-progress-report-task</code> and <code>recall-progress-reports-task</code>. Each entry gives you an owner and a file. On a fresh setup, both belong to <code>(ecc)</code>, the shared collection. Open either file from the checkout root to read the instructions your agent will see.</p>
+      <p>Now you can trace <a href="handoff.html#report">Friday’s note</a> back to the two skills that write it and find it again. You can stop here without starting an agent.</p>
+      <details>
+        <summary>What about scripts I can run myself?</summary>
+        <p>Try <code>ecc-bin-ls worktree</code> to see the Git worktree helpers, or <code>ecc-bin-ls</code> to browse all commands. The catalog lists personal commands first, then joined topics, then shared ones. A topic’s commands appear there even when its folder is outside PATH.</p>
+      </details>
+    </section>
+
+    <section class="chapter" id="startup">
+      <h2>Adjust startup</h2>
+      <p>Two files in your personal folder shape every session. Both start small, and you can edit them.</p>
+      <dl class="catalog">
+        <dt><code>ecc.user.settings.ps1</code></dt><dd>Set <code>ecc.journal.root</code> to choose where reports go. If you’ve installed the optional Playwright integration, set <code>ecc.mcp.playwright.enabled</code> to <code>$true</code> to enable browser control.</dd>
+        <dt><code>on-after-ecc-init.ps1</code></dt><dd>Runs at the end of startup, inside your folder, after the session PATH is ready. The starter shows a banner and checks repository status. Add PATH entries, variables or helpers here.</dd>
+      </dl>
+      <p>Reports default to <code>~/.ecc/journals</code>, outside the checkout. Restart ECC after changing either file.</p>
+    </section>
+
+    <section class="chapter" id="permissions">
+      <p class="eyebrow">Before you launch an agent</p>
+      <h2>Choose how much to delegate</h2>
+      <p>Opening the shell starts no agent. The supplied agent launchers use <strong>YOLO by default</strong>. We prefer to review a completed change and the tests behind it, with fewer interruptions along the way.</p>
+      <p>An agent can act on files outside the project if your account can reach them. A mistaken command can delete work or expose private data before you see the result. A personal ECC folder doesn’t isolate the process.</p>
+      <dl class="catalog">
+        <dt>Codex</dt><dd><code>--yolo</code> skips approvals and disables the command sandbox.</dd>
+        <dt>Copilot CLI</dt><dd><code>--yolo</code> allows all tools, paths, and URLs.</dd>
+        <dt>Antigravity</dt><dd><code>--dangerously-skip-permissions</code> automatically approves tool permission requests.</dd>
+      </dl>
+      <p>For unattended work, use an isolated environment with only the files and credentials the task needs. To keep the CLI’s usual approvals, edit the selected launcher in your personal folder before running it.</p>
+      <details>
+        <summary>How to change the default</summary>
+        <p>Open the <a href="#agent">launcher for your CLI</a> in your personal folder. In the current starter, comment out the line that adds <code>--yolo</code> or <code>--dangerously-skip-permissions</code> to <code>$agentArguments</code>. If your copy builds the arguments on one line, remove just the permission flag and preserve the other arguments. Review the change before your next launch.</p>
+      </details>
+    </section>
+
+    <section class="chapter" id="agent">
+      <h2>Choose your agent</h2>
+      <p>Install and sign in to your preferred CLI separately. In your personal folder, open <code>vibe.ps1</code>. Its <code>$providerLauncher</code> line selects one of these files.</p>
+      <dl class="catalog">
+        <dt>Copilot CLI</dt><dd><code>vibe-copilot-cli.ps1</code> (the starter choice)</dd>
+        <dt>Codex</dt><dd><code>vibe-codex-cli.ps1</code></dd>
+        <dt>Antigravity</dt><dd><code>vibe-antigravity-cli.ps1</code></dd>
+      </dl>
+      <p>Review the selected launcher’s <code>$initialPrompt</code>. It asks the agent to acknowledge startup, read the workspace instructions before your next request, and write milestone reports. If you prefer to save reports only on request, say so in that prompt and your personal <code>AGENTS.md</code>.</p>
+      <details>
+        <summary>Pin a model or add another CLI</summary>
+        <p>Near the top of each launcher, <code>$PreferredAgentModel</code> takes a <code>modelName</code> and an <code>updated</code> date. Leave the name empty to use the CLI’s default. A pin older than six months prints a reminder to review it.</p>
+        <p>The three launchers are examples. To support another installed CLI, copy one, adapt how that tool receives the prompt and finds skills, and point <code>$providerLauncher</code> at your copy.</p>
+      </details>
+      <p>Once you’ve chosen the permissions and prompt, start the agent from the ECC shell.</p>
+      <pre><code>vibe</code></pre>
+      <p>The starter prompt asks for <code>ACK</code> so you know the agent is waiting for a task. It reads your workspace instructions when you send that task. Try asking it to explain what it would record about a failing test, without changing any project files.</p>
+      <a class="text-link" href="handoff.html#exercise">Try a handoff between sessions <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+  <footer class="wrap"><span>ECC &nbsp; / &nbsp; Environment &amp; Command Center</span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

@@ -25,7 +25,11 @@ description: >-
    attempt and why the new conditions justify reconsideration.
 6. Read the smallest useful report and verify any mutable current state.
 7. Return the recovered request, result, decisions, failed approaches, risks, source files, and
-   exact next step.
+   exact next step. Surface any recorded `session-log:` identifier (and inspect
+   it only if deeper detail is needed), keeping in mind that journals are
+   shared across machines so a recorded session log path may not exist or be
+   accessible locally; treat a missing or inaccessible session log as normal
+   and continue without error.
 8. State when no matching report was found.
 
 This task is read-only. It never edits, repairs, renames, or deletes report

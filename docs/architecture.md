@@ -17,9 +17,7 @@ user, joined-topic, and repository levels. Skill precedence is user, joined
 topics, and repository. Copilot receives these roots directly. Codex projects
 one winning link per name into the user's protected `.agents/skills/`.
 Antigravity receives an equivalent generated `.agents/skills.json` manifest.
-See [integrations](integrations.md) for
-reconciliation and platform details and the
-[topic specification](../topic-spec.md) for membership and picker behavior.
+See [integrations](integrations.md) for reconciliation and platform details.
 
 ## Upgrade from the previous release
 

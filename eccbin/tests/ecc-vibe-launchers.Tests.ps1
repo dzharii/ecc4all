@@ -98,6 +98,7 @@ exit "${ECC_TEST_EXIT_CODE:-0}"
                 [string] $Checkout,
                 [string] $HomePath,
                 [string] $Workspace = $Checkout,
+                [string[]] $LauncherArguments = @(),
                 [int] $ExpectedExitCode = 0
             )
 
@@ -115,7 +116,7 @@ exit "${ECC_TEST_EXIT_CODE:-0}"
 
                 Push-Location -LiteralPath $Workspace
                 try {
-                    & pwsh -NoLogo -NoProfile -File $Launcher 2>&1 | Out-Null
+                    & pwsh -NoLogo -NoProfile -File $Launcher @LauncherArguments 2>&1 | Out-Null
                     $LASTEXITCODE | Should -Be $ExpectedExitCode
                 }
                 finally {
@@ -158,11 +159,11 @@ exit "${ECC_TEST_EXIT_CODE:-0}"
 
             $launcher | Should -Match "Find-EccCommand -Name '$($provider.Name)'"
             if ($provider.Name -eq 'agy') {
-                $launcher | Should -Match '\$agentArguments = @\(''--dangerously-skip-permissions''\) \+'
+                $launcher | Should -Match '\$agentArguments \+= ''--dangerously-skip-permissions'''
                 $launcher | Should -Match 'https://antigravity\.google/download/#antigravity-cli'
             }
             else {
-                $launcher | Should -Match '\$agentArguments = @\(''--yolo''\) \+'
+                $launcher | Should -Match '\$agentArguments \+= ''--yolo'''
             }
             $launcher | Should -Match '& \$agentCommand @agentArguments'
         }
@@ -313,6 +314,72 @@ exit 23
         $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
         @($manifest.entries).Count | Should -Be 1
         @($manifest.entries[0].include_only) | Should -Contain 'launcher-test-skill'
+    }
+
+    It 'launches Copilot from <Profile> in interactive resume mode without the initial prompt' -ForEach @(
+        @{ Profile = 'template-user-home' }
+    ) -Skip:(-not $IsLinux -and -not $IsMacOS) {
+        $checkout = New-EccVibeTestCheckout -RepositoryRoot $repositoryRoot -SourceProfile $Profile
+        $argumentRecord = Join-Path $TestDrive 'copilot-resume-arguments.txt'
+        $launcher = Join-Path $checkout.Root 'user/tester/vibe-copilot-cli.ps1'
+
+        $invokeArguments = @{
+            Launcher = $launcher
+            CommandName = 'copilot'
+            ArgumentRecord = $argumentRecord
+            Checkout = $checkout.Root
+            HomePath = $checkout.Home
+            LauncherArguments = @('-Resume')
+        }
+        Invoke-EccVibeTestLauncher @invokeArguments
+
+        $record = Read-EccTextFile $argumentRecord
+        $record.StartsWith("--yolo`n", [StringComparison]::Ordinal) | Should -BeTrue
+        $record.EndsWith("--resume`n", [StringComparison]::Ordinal) | Should -BeTrue
+        $record | Should -Not -Match '--interactive'
+        $record | Should -Not -Match 'reply ACK'
+    }
+
+    It 'launches Codex from <Profile> in interactive resume mode without the initial prompt' -ForEach @(
+        @{ Profile = 'template-user-home' }
+    ) -Skip:(-not $IsLinux -and -not $IsMacOS) {
+        $checkout = New-EccVibeTestCheckout -RepositoryRoot $repositoryRoot -SourceProfile $Profile
+        $argumentRecord = Join-Path $TestDrive 'codex-resume-arguments.txt'
+        $launcher = Join-Path $checkout.Root 'user/tester/vibe-codex-cli.ps1'
+
+        $invokeArguments = @{
+            Launcher = $launcher
+            CommandName = 'codex'
+            ArgumentRecord = $argumentRecord
+            Checkout = $checkout.Root
+            HomePath = $checkout.Home
+            LauncherArguments = @('-Resume')
+        }
+        Invoke-EccVibeTestLauncher @invokeArguments
+
+        Read-EccTextFile $argumentRecord | Should -Be "--yolo`nresume`n"
+        [int](Read-EccTextFile "$argumentRecord.count") | Should -Be 2
+    }
+
+    It 'launches Antigravity from <Profile> in interactive resume mode without the initial prompt' -ForEach @(
+        @{ Profile = 'template-user-home' }
+    ) -Skip:(-not $IsLinux -and -not $IsMacOS) {
+        $checkout = New-EccVibeTestCheckout -RepositoryRoot $repositoryRoot -SourceProfile $Profile
+        $argumentRecord = Join-Path $TestDrive 'antigravity-resume-arguments.txt'
+        $launcher = Join-Path $checkout.Root 'user/tester/vibe-antigravity-cli.ps1'
+
+        $invokeArguments = @{
+            Launcher = $launcher
+            CommandName = 'agy'
+            ArgumentRecord = $argumentRecord
+            Checkout = $checkout.Root
+            HomePath = $checkout.Home
+            LauncherArguments = @('-Resume')
+        }
+        Invoke-EccVibeTestLauncher @invokeArguments
+
+        Read-EccTextFile $argumentRecord | Should -Be "--dangerously-skip-permissions`nagentview`n"
+        [int](Read-EccTextFile "$argumentRecord.count") | Should -Be 2
     }
 
     It 'adds isolated Playwright launch configuration only when enabled' -Skip:(-not $IsLinux -and -not $IsMacOS) {
