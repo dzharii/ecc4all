@@ -1,0 +1,74 @@
+# Deploy website preview from development branches to /stage01/ on GitHub Pages
+name: Deploy stage01 website preview to Pages
+
+on:
+  push:
+    branches-ignore:
+      - "main"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Share the Pages concurrency group with static.yml so deploys never race.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      should_publish: ${{ steps.check.outputs.should_publish }}
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Check whether stage01 should publish
+        id: check
+        shell: pwsh
+        env:
+          STAGE01_BRANCH_NAME: ${{ github.ref_name }}
+          STAGE01_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          STAGE01_EVENT_NAME: ${{ github.event_name }}
+          STAGE01_BEFORE_SHA: ${{ github.event.before }}
+          STAGE01_AFTER_SHA: ${{ github.sha }}
+        run: ./.github/scripts/test-stage01-publish.ps1
+
+      - name: Checkout main for root site
+        if: steps.check.outputs.should_publish == 'true'
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: _main_checkout
+
+      - name: Assemble combined site with /stage01/
+        if: steps.check.outputs.should_publish == 'true'
+        shell: pwsh
+        run: ./.github/scripts/build-stage01-site.ps1 -MainWebsitePath ./_main_checkout/website -BranchWebsitePath ./website -OutputPath ./_site -StageFolder stage01
+
+      - name: Setup Pages
+        if: steps.check.outputs.should_publish == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        if: steps.check.outputs.should_publish == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: './_site'
+
+  deploy:
+    needs: prepare
+    if: needs.prepare.outputs.should_publish == 'true'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
