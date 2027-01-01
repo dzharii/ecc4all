@@ -51,5 +51,19 @@ foreach ($item in $branchItems) {
     Copy-Item -LiteralPath $item.FullName -Destination $stagePath -Recurse -Force
 }
 
+$brandPattern = '(<a\b[^>]*\bclass="brand"[^>]*>.*?>)ECC(</a>)'
+$brandReplacement = "`$1ECC ($StageFolder)`$2"
+$updatedHtmlCount = 0
+
+$stageHtmlFiles = Get-ChildItem -LiteralPath $stagePath -Filter '*.html' -File
+foreach ($htmlFile in $stageHtmlFiles) {
+    $original = Get-Content -LiteralPath $htmlFile.FullName -Raw
+    $updated = $original -replace $brandPattern, $brandReplacement
+    if ($updated -cne $original) {
+        Set-Content -LiteralPath $htmlFile.FullName -Value $updated -NoNewline
+        $updatedHtmlCount++
+    }
+}
+
 Write-Host "Assembled site root from '$MainWebsitePath' into '$OutputPath'."
-Write-Host "Assembled preview subfolder '$StageFolder' from '$BranchWebsitePath' into '$stagePath'."
+Write-Host "Assembled preview subfolder '$StageFolder' from '$BranchWebsitePath' into '$stagePath' (labeled $updatedHtmlCount HTML page(s) as 'ECC ($StageFolder)')."
